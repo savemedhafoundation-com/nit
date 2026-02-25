@@ -129,7 +129,7 @@ const About = () => {
           <div className="p-4 sm:p-6 lg:p-8">
             <div className="text-center">
               <p className="flex flex-wrap items-center justify-center gap-2 pb-2 text-center text-lg font-bold uppercase tracking-[0.08em] text-[#2a7a2f] sm:gap-3 sm:text-3xl sm:tracking-[0.13em]">
-                <span>Keeping A Caring</span>
+                <span>Keeping A Caring Eye</span>
                 <EyeFollowWord className="scale-[0.68] sm:scale-[0.85] md:scale-100" />
                 <span>On Your Health</span>
               </p>
