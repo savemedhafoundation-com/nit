@@ -19,6 +19,7 @@ const navItems = [
     children: [{ label: "REPORT EXPLAINER", path: "/upload-report" }],
   },
   { label: "BLOG", path: "/blog" },
+  { label: "CASE STUDIES", path: "/case-studies" },
 ];
 
 const DesktopNavbar = () => {
@@ -138,7 +139,7 @@ const DesktopNavbar = () => {
 
 
     {/* ================= DESKTOP CTA ================= */}
-    <div className="relative z-10 hidden items-center md:flex">
+    {/* <div className="relative z-10 hidden items-center md:flex">
       <div className="relative">
         <span
           className="pointer-events-none absolute left-16 -top-[18px] z-0 h-20 w-[535px] bg-gradient-to-r from-[#21CE06] via-[#119605] to-[#005505]"
@@ -159,7 +160,7 @@ const DesktopNavbar = () => {
           <BiSolidContact className="relative z-10 left-7 min-h-7 min-w-7 text-white" />
         </Link>
       </div>
-    </div>
+    </div> */}
 
 
     {/* ================= MOBILE TOGGLE ================= */}

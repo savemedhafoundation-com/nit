@@ -17,6 +17,7 @@ const navItems = [
     children: [{ label: "REPORT EXPLAINER", path: "/upload-report" }],
   },
   { label: "BLOG", path: "/blog" },
+  { label: "CASE STUDIES", path: "/case-studies" },
 ];
 
 const MobileNavbar = () => {

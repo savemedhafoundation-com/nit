@@ -10,6 +10,8 @@ import Diseases from './pages/Diseases';
 import Boosters from './pages/Boosters';
 import Blog from './pages/Blog';
 import BlogDetails from './pages/BlogDetails';
+import CaseStudies from './pages/CaseStudies';
+import CaseStudyDetails from './pages/CaseStudyDetails';
 import Contact from './pages/Contact';
 import SymptomChecker from './pages/SymptomChecker';
 import UploadReport from './pages/UploadReport';
@@ -37,6 +39,8 @@ function App() {
           <Route path="/boosters" element={<Boosters />} />
           <Route path="/blog" element={<Blog />} />
           <Route path="/blog/:id" element={<BlogDetails />} />
+          <Route path="/case-studies" element={<CaseStudies />} />
+          <Route path="/case-studies/:id" element={<CaseStudyDetails />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/symptom-checker" element={<SymptomChecker />} />
           <Route path="/upload-report" element={<UploadReport />} />
