@@ -137,10 +137,11 @@ const BlogDetails = () => {
     const html = post?.description || '';
     if (!html) return null;
 
-    const tokens = ['AdminStatement', 'youtubevideo', 'image1'];
+    const tokens = ['AdminStatement', 'youtubevideo', 'image1', 'image2'];
     const parts = html.split(new RegExp(`(${tokens.join('|')})`, 'g'));
     const youtubeEmbed = buildYouTubeEmbed(post?.videoLinks?.[0]);
     const blogImageUrl = post?.blogImage?.[0]?.imageUrl;
+    const blogImage2Url = post?.blogImage?.[1]?.imageUrl;
 
     return parts.map((part, index) => {
       if (part === 'AdminStatement') {
@@ -202,6 +203,14 @@ const BlogDetails = () => {
         return (
           <div key={`image-${index}`} className="my-6 overflow-hidden rounded-2xl">
             <img className="h-full w-full object-cover" src={blogImageUrl} alt="Blog" />
+          </div>
+        );
+      }
+      if (part === 'image2') {
+        if (!blogImage2Url) return null;
+        return (
+          <div key={`image-${index}`} className="my-6 overflow-hidden rounded-2xl">
+            <img className="h-full w-full object-cover" src={blogImage2Url} alt="Blog" />
           </div>
         );
       }

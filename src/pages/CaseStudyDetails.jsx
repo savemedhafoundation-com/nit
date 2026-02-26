@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api from '../utils/api';
 
@@ -13,11 +13,57 @@ const stripHtml = value => {
   if (!value) return '';
   return String(value)
     .replace(/<(.|\n)*?>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
     .replace(/\s+/g, ' ')
     .trim();
 };
 
 const hasHtmlContent = value => stripHtml(value).length > 0;
+const hasTables = tables => Array.isArray(tables) && tables.length > 0;
+const hasGraphs = graphs => Array.isArray(graphs) && graphs.length > 0;
+const hasImages = images => Array.isArray(images) && images.length > 0;
+const inlineImageTokenPattern = /\bimage\s*(\d+)\b/gi;
+
+const escapeHtmlAttribute = value =>
+  String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+const renderInlineImageMarkup = (tokenIndex, image) => {
+  if (!image?.url) return `image${tokenIndex}`;
+
+  const caption = String(image?.caption || '').trim();
+  const altText = String(image?.altText || caption || `Result image ${tokenIndex}`).trim();
+  const safeUrl = escapeHtmlAttribute(image.url);
+  const safeAlt = escapeHtmlAttribute(altText);
+  const safeCaption = escapeHtmlAttribute(caption);
+
+  return `
+    <figure class="case-study-inline-image">
+      <img src="${safeUrl}" alt="${safeAlt}" loading="lazy" />
+      ${caption ? `<figcaption>${safeCaption}</figcaption>` : ''}
+    </figure>
+  `;
+};
+
+const injectInlineImages = (html, images) => {
+  if (!hasHtmlContent(html) || !Array.isArray(images) || images.length === 0) return html;
+
+  return String(html).replace(inlineImageTokenPattern, (_match, indexText) => {
+    const tokenIndex = Number(indexText);
+    const imageIndex = tokenIndex - 1;
+    const image = images[imageIndex];
+    return renderInlineImageMarkup(tokenIndex, image);
+  });
+};
 
 const formatDate = value => {
   if (!value) return '';
@@ -50,9 +96,9 @@ const GraphBars = ({ graph }) => {
     Array.isArray(dataset?.data) && dataset.data.some(item => Number.isFinite(Number(item)))
   );
 
-  const labels = Array.isArray(graph?.labels) ? graph.labels : [];
   const points = useMemo(() => {
     if (!firstNumericDataset) return [];
+    const labels = Array.isArray(graph?.labels) ? graph.labels : [];
     const list = Array.isArray(firstNumericDataset.data) ? firstNumericDataset.data : [];
     return list
       .map((item, index) => ({
@@ -60,7 +106,7 @@ const GraphBars = ({ graph }) => {
         value: Number(item),
       }))
       .filter(item => Number.isFinite(item.value));
-  }, [firstNumericDataset, labels]);
+  }, [firstNumericDataset, graph?.labels]);
 
   if (!firstNumericDataset || points.length === 0) return null;
 
@@ -89,22 +135,30 @@ const GraphBars = ({ graph }) => {
   );
 };
 
-const RichSection = ({ title, value }) => {
+/* ── Inline section blocks (no individual cards) ── */
+
+const RichSection = ({ sectionId, title, value, inlineImages }) => {
+  const renderedValue = useMemo(() => {
+    if (!hasHtmlContent(value)) return '';
+    return injectInlineImages(value, inlineImages);
+  }, [value, inlineImages]);
+
   if (!hasHtmlContent(value)) return null;
+
   return (
-    <section className="rounded-2xl bg-white p-6 shadow-sm">
-      <h2 className="text-xl font-semibold text-slate-900">{title}</h2>
-      <div className="case-study-rich mt-3 text-slate-700" dangerouslySetInnerHTML={{ __html: value }} />
-    </section>
+    <div id={sectionId} className="case-study-anchor px-8 py-6">
+      <h2 className="mb-3 text-base font-semibold uppercase tracking-[0.12em] text-[#0f7a24]">{title}</h2>
+      <div className="case-study-rich text-slate-700" dangerouslySetInnerHTML={{ __html: renderedValue }} />
+    </div>
   );
 };
 
-const DataTable = ({ title, tables }) => {
+const DataTable = ({ sectionId, title, tables }) => {
   if (!Array.isArray(tables) || tables.length === 0) return null;
   return (
-    <section className="rounded-2xl bg-white p-6 shadow-sm">
-      <h2 className="text-xl font-semibold text-slate-900">{title}</h2>
-      <div className="mt-4 space-y-5">
+    <div id={sectionId} className="case-study-anchor px-8 py-6">
+      <h2 className="mb-4 text-base font-semibold uppercase tracking-[0.12em] text-[#0f7a24]">{title}</h2>
+      <div className="space-y-5">
         {tables.map((table, index) => {
           const headers = Array.isArray(table?.headers) ? table.headers : [];
           const rows = Array.isArray(table?.rows) ? table.rows : [];
@@ -147,17 +201,17 @@ const DataTable = ({ title, tables }) => {
           );
         })}
       </div>
-    </section>
+    </div>
   );
 };
 
-const GraphSection = ({ graphs }) => {
+const GraphSection = ({ sectionId, graphs }) => {
   if (!Array.isArray(graphs) || graphs.length === 0) return null;
 
   return (
-    <section className="rounded-2xl bg-white p-6 shadow-sm">
-      <h2 className="text-xl font-semibold text-slate-900">Data Analysis Graphs</h2>
-      <div className="mt-4 space-y-6">
+    <div id={sectionId} className="case-study-anchor px-8 py-6">
+      <h2 className="mb-4 text-base font-semibold uppercase tracking-[0.12em] text-[#0f7a24]">Data Analysis Graphs</h2>
+      <div className="space-y-6">
         {graphs.map((graph, index) => {
           const { headers, rows } = buildGraphRows(graph);
           const graphName = stripHtml(graph?.title) || `Graph ${index + 1}`;
@@ -200,17 +254,17 @@ const GraphSection = ({ graphs }) => {
           );
         })}
       </div>
-    </section>
+    </div>
   );
 };
 
-const ImagesSection = ({ images }) => {
+const ImagesSection = ({ sectionId, images }) => {
   if (!Array.isArray(images) || images.length === 0) return null;
 
   return (
-    <section className="rounded-2xl bg-white p-6 shadow-sm">
-      <h2 className="text-xl font-semibold text-slate-900">Result Images</h2>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div id={sectionId} className="case-study-anchor px-8 py-6">
+      <h2 className="mb-4 text-base font-semibold uppercase tracking-[0.12em] text-[#0f7a24]">Result Images</h2>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {images.map((image, index) => (
           <figure key={`${image?.publicId || image?.url || index}`} className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
             <div className="h-44">
@@ -228,14 +282,20 @@ const ImagesSection = ({ images }) => {
           </figure>
         ))}
       </div>
-    </section>
+    </div>
   );
 };
+
+/* ── Page ── */
+
+const Divider = () => <hr className="mx-8 border-slate-100" />;
 
 const CaseStudyDetails = () => {
   const { id } = useParams();
   const [caseStudy, setCaseStudy] = useState(null);
   const [status, setStatus] = useState({ loading: true, error: '' });
+  const [activeSectionId, setActiveSectionId] = useState('');
+  const [shareNote, setShareNote] = useState('');
 
   useEffect(() => {
     let isMounted = true;
@@ -244,6 +304,7 @@ const CaseStudyDetails = () => {
       setStatus({ loading: true, error: '' });
       try {
         const { data } = await api.get(`/case-studies/${id}`);
+        console.log("data", data);
         if (!isActiveCaseStudy(data)) {
           if (isMounted) {
             setCaseStudy(null);
@@ -255,7 +316,7 @@ const CaseStudyDetails = () => {
           setCaseStudy(data);
           setStatus({ loading: false, error: '' });
         }
-      } catch (_error) {
+      } catch {
         if (isMounted) {
           setCaseStudy(null);
           setStatus({ loading: false, error: 'Unable to load this case study right now.' });
@@ -277,10 +338,155 @@ const CaseStudyDetails = () => {
 
   const title = stripHtml(caseStudy?.title) || 'Case Study';
   const createdDate = formatDate(caseStudy?.createdAt);
+  const shareUrl = useMemo(() => {
+    if (typeof window !== 'undefined') return window.location.href;
+    return id ? `/case-studies/${id}` : '/case-studies';
+  }, [id]);
+  const shareText = `Check out this case study: ${title}`;
+  const shareLinks = useMemo(
+    () => [
+      {
+        label: 'WhatsApp',
+        href: `https://wa.me/?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`,
+      },
+      {
+        label: 'Facebook',
+        href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`,
+      },
+      {
+        label: 'X',
+        href: `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`,
+      },
+      {
+        label: 'LinkedIn',
+        href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`,
+      },
+      {
+        label: 'Telegram',
+        href: `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`,
+      },
+      {
+        label: 'Email',
+        href: `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(`${shareText}\n${shareUrl}`)}`,
+      },
+    ],
+    [shareText, shareUrl, title]
+  );
+  const sections = useMemo(() => {
+    if (!caseStudy) return [];
+
+    const allSections = [
+      { id: 'abstract', title: 'Abstract', type: 'rich', value: caseStudy.abstract },
+      { id: 'introduction', title: 'Introduction', type: 'rich', value: caseStudy.introduction },
+      { id: 'keywords', title: 'Keywords', type: 'rich', value: caseStudy.keywords },
+      { id: 'review-of-literature', title: 'Review of Literature', type: 'rich', value: caseStudy.reviewOfLiterature },
+      { id: 'research-gap', title: 'Research Gap', type: 'rich', value: caseStudy.researchGap },
+      { id: 'research-objectives', title: 'Research Objectives', type: 'rich', value: caseStudy.researchObjectives },
+      { id: 'research-questions', title: 'Research Questions', type: 'rich', value: caseStudy.researchQuestions },
+      { id: 'research-hypothesis', title: 'Research Hypothesis', type: 'rich', value: caseStudy.researchHypothesis },
+      { id: 'case-description', title: 'Case Description', type: 'rich', value: caseStudy.caseDescription },
+      { id: 'methodology', title: 'Methodology', type: 'rich', value: caseStudy?.methodology?.content },
+      { id: 'methodology-tables', title: 'Methodology Tables', type: 'table', tables: caseStudy?.methodology?.tables },
+      { id: 'observation', title: 'Observation', type: 'rich', value: caseStudy?.observation?.content },
+      { id: 'observation-tables', title: 'Observation Tables', type: 'table', tables: caseStudy?.observation?.tables },
+      { id: 'data-analysis', title: 'Data Analysis', type: 'rich', value: caseStudy?.dataAnalysis?.content },
+      { id: 'data-analysis-tables', title: 'Data Analysis Tables', type: 'table', tables: caseStudy?.dataAnalysis?.tables },
+      { id: 'data-analysis-graphs', title: 'Data Analysis Graphs', type: 'graph', graphs: caseStudy?.dataAnalysis?.graphs },
+      { id: 'result', title: 'Result', type: 'rich', value: caseStudy?.result?.content },
+      { id: 'result-tables', title: 'Result Tables', type: 'table', tables: caseStudy?.result?.tables },
+      { id: 'result-images', title: 'Result Images', type: 'image', images: caseStudy?.result?.images },
+      { id: 'ethical-consideration', title: 'Ethical Consideration', type: 'rich', value: caseStudy.ethicalConsideration },
+      { id: 'discussion', title: 'Discussion', type: 'rich', value: caseStudy.discussion },
+      { id: 'expected-outcomes', title: 'Expected Outcomes', type: 'rich', value: caseStudy.expectedOutcomes },
+      { id: 'scientific-significance', title: 'Scientific Significance', type: 'rich', value: caseStudy.scientificSignificance },
+      { id: 'limitation', title: 'Limitation', type: 'rich', value: caseStudy.limitation },
+      { id: 'place-of-research', title: 'Place of Research', type: 'rich', value: caseStudy.placeOfResearch },
+      { id: 'conclusion', title: 'Conclusion', type: 'rich', value: caseStudy.conclusion },
+    ];
+
+    return allSections.filter(section => {
+      if (section.type === 'rich') return hasHtmlContent(section.value);
+      if (section.type === 'table') return hasTables(section.tables);
+      if (section.type === 'graph') return hasGraphs(section.graphs);
+      if (section.type === 'image') return hasImages(section.images);
+      return false;
+    });
+  }, [caseStudy]);
+
+  useEffect(() => {
+    if (!sections.length) {
+      setActiveSectionId('');
+      return undefined;
+    }
+
+    setActiveSectionId(sections[0].id);
+    const observer = new IntersectionObserver(
+      entries => {
+        const visibleSections = entries
+          .filter(entry => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+
+        if (visibleSections[0]?.target?.id) {
+          setActiveSectionId(visibleSections[0].target.id);
+        }
+      },
+      {
+        rootMargin: '-120px 0px -60% 0px',
+        threshold: [0.1, 0.25, 0.5, 0.75],
+      }
+    );
+
+    sections.forEach(section => {
+      const element = document.getElementById(section.id);
+      if (element) observer.observe(element);
+    });
+
+    return () => observer.disconnect();
+  }, [sections]);
+
+  const scrollToSection = sectionId => {
+    const target = document.getElementById(sectionId);
+    if (!target) return;
+    setActiveSectionId(sectionId);
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const handleShareMore = async () => {
+    if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') {
+      setShareNote('Share menu is not supported on this browser.');
+      return;
+    }
+
+    try {
+      await navigator.share({ title, text: shareText, url: shareUrl });
+      setShareNote('Opened your device share menu.');
+    } catch {
+      setShareNote('');
+    }
+  };
+
+  const handleCopyLink = async () => {
+    if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+      setShareNote('Clipboard is not supported on this browser.');
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setShareNote('Link copied.');
+    } catch {
+      setShareNote('Unable to copy link.');
+    }
+  };
 
   return (
     <section className="bg-[#f3f1ec] text-slate-900">
       <style>{`
+        .case-study-rich {
+          overflow-wrap: break-word;
+          word-break: break-word;
+          min-width: 0;
+        }
         .case-study-rich p {
           margin: 0.5rem 0;
           line-height: 1.7;
@@ -304,6 +510,30 @@ const CaseStudyDetails = () => {
           border: 1px solid #d7dce2;
           padding: 0.5rem;
           vertical-align: top;
+          overflow-wrap: break-word;
+          word-break: break-word;
+        }
+        .case-study-rich .case-study-inline-image {
+          margin: 0.9rem 0;
+          border: 1px solid #d7dce2;
+          border-radius: 0.75rem;
+          overflow: hidden;
+          background: #f8fafc;
+        }
+        .case-study-rich .case-study-inline-image img {
+          display: block;
+          width: 100%;
+          max-height: 420px;
+          object-fit: contain;
+          background: #eef2f7;
+        }
+        .case-study-rich .case-study-inline-image figcaption {
+          padding: 0.5rem 0.75rem;
+          font-size: 0.75rem;
+          color: #64748b;
+        }
+        .case-study-anchor {
+          scroll-margin-top: 104px;
         }
       `}</style>
 
@@ -326,13 +556,31 @@ const CaseStudyDetails = () => {
           </ol>
         </nav>
 
-        <div className="mt-6 rounded-2xl bg-gradient-to-br from-[#0f7a24] via-[#1f8f35] to-[#7ac93c] p-8 text-white shadow-[0_24px_60px_-35px_rgba(0,0,0,0.7)]">
+        <div className="mt-6 overflow-hidden rounded-2xl bg-gradient-to-br from-[#0f7a24] via-[#1f8f35] to-[#7ac93c] p-8 text-white shadow-[0_24px_60px_-35px_rgba(0,0,0,0.7)]">
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-white/80">NIT Research Case Study</p>
-          <h1 className="mt-3 text-2xl font-semibold sm:text-4xl">{title}</h1>
+          <h1 className="mt-3 text-2xl font-semibold sm:text-4xl break-words overflow-wrap-anywhere">{title}</h1>
           <div className="mt-4 flex flex-wrap items-center gap-3 text-xs font-semibold uppercase tracking-[0.18em] text-white/85">
             <span>{createdDate || 'Date unavailable'}</span>
             <span className="h-1 w-1 rounded-full bg-white/80" />
             <span>{caseStudy?.status || 'draft'}</span>
+          </div>
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            <div className="rounded-xl border border-white/25 bg-white/10 p-3 backdrop-blur">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-white/75">Study Type</p>
+              <p className="mt-1 text-sm font-semibold text-white">A Case Study Using Natural Immunotherapy (NIT)</p>
+            </div>
+            <div className="rounded-xl border border-white/25 bg-white/10 p-3 backdrop-blur">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-white/75">Affiliation</p>
+              <p className="mt-1 text-sm font-semibold text-white">Save Medha Foundation | Natural Immunotherapy (NIT)</p>
+            </div>
+            <div className="rounded-xl border border-white/25 bg-white/10 p-3 backdrop-blur">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-white/75">Patient Consent</p>
+              <p className="mt-1 text-sm font-semibold text-white">Obtained</p>
+            </div>
+            <div className="rounded-xl border border-white/25 bg-white/10 p-3 backdrop-blur">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-white/75">Conflict of Interest</p>
+              <p className="mt-1 text-sm font-semibold text-white">None</p>
+            </div>
           </div>
         </div>
 
@@ -349,47 +597,101 @@ const CaseStudyDetails = () => {
         )}
 
         {!status.loading && !status.error && caseStudy && (
-          <div className="mt-8 space-y-6">
-            <RichSection title="Abstract" value={caseStudy.abstract} />
-            <RichSection title="Introduction" value={caseStudy.introduction} />
-            <RichSection title="Keywords" value={caseStudy.keywords} />
-            <RichSection title="Review of Literature" value={caseStudy.reviewOfLiterature} />
-            <RichSection title="Research Gap" value={caseStudy.researchGap} />
-            <RichSection title="Research Objectives" value={caseStudy.researchObjectives} />
-            <RichSection title="Research Questions" value={caseStudy.researchQuestions} />
-            <RichSection title="Research Hypothesis" value={caseStudy.researchHypothesis} />
-            <RichSection title="Case Description" value={caseStudy.caseDescription} />
+          <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start">
+            <div className="rounded-2xl bg-white shadow-sm overflow-hidden">
+              {sections.map((section, index) => (
+                <Fragment key={section.id}>
+                  {section.type === 'rich' && (
+                    <RichSection
+                      sectionId={section.id}
+                      title={section.title}
+                      value={section.value}
+                      inlineImages={caseStudy?.result?.images}
+                    />
+                  )}
+                  {section.type === 'table' && (
+                    <DataTable sectionId={section.id} title={section.title} tables={section.tables} />
+                  )}
+                  {section.type === 'graph' && <GraphSection sectionId={section.id} graphs={section.graphs} />}
+                  {section.type === 'image' && <ImagesSection sectionId={section.id} images={section.images} />}
+                  {index < sections.length - 1 && <Divider />}
+                </Fragment>
+              ))}
 
-            <RichSection title="Methodology" value={caseStudy?.methodology?.content} />
-            <DataTable title="Methodology Tables" tables={caseStudy?.methodology?.tables} />
-
-            <RichSection title="Observation" value={caseStudy?.observation?.content} />
-            <DataTable title="Observation Tables" tables={caseStudy?.observation?.tables} />
-
-            <RichSection title="Data Analysis" value={caseStudy?.dataAnalysis?.content} />
-            <DataTable title="Data Analysis Tables" tables={caseStudy?.dataAnalysis?.tables} />
-            <GraphSection graphs={caseStudy?.dataAnalysis?.graphs} />
-
-            <RichSection title="Result" value={caseStudy?.result?.content} />
-            <DataTable title="Result Tables" tables={caseStudy?.result?.tables} />
-            <ImagesSection images={caseStudy?.result?.images} />
-
-            <RichSection title="Ethical Consideration" value={caseStudy.ethicalConsideration} />
-            <RichSection title="Discussion" value={caseStudy.discussion} />
-            <RichSection title="Expected Outcomes" value={caseStudy.expectedOutcomes} />
-            <RichSection title="Scientific Significance" value={caseStudy.scientificSignificance} />
-            <RichSection title="Limitation" value={caseStudy.limitation} />
-            <RichSection title="Place of Research" value={caseStudy.placeOfResearch} />
-            <RichSection title="Conclusion" value={caseStudy.conclusion} />
-
-            <div className="pt-2">
-              <Link
-                to="/case-studies"
-                className="inline-flex rounded-full border border-slate-300 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-slate-700"
-              >
-                Back to Case Studies
-              </Link>
+              <div className="px-8 py-6">
+                <Link
+                  to="/case-studies"
+                  className="inline-flex rounded-full border border-slate-300 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-slate-700 hover:border-[#0f7a24] hover:text-[#0f7a24]"
+                >
+                  Back to Case Studies
+                </Link>
+              </div>
             </div>
+
+            <aside className="hidden lg:block lg:sticky lg:top-24">
+              {sections.length > 0 && (
+                <div className="rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-sm backdrop-blur">
+                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Index</p>
+                  <ol className="mt-4 space-y-1">
+                    {sections.map((section, index) => {
+                      const isActive = activeSectionId === section.id;
+                      return (
+                        <li key={section.id}>
+                          <button
+                            type="button"
+                            onClick={() => scrollToSection(section.id)}
+                            className={`flex w-full items-start gap-2 rounded-lg px-3 py-2 text-left text-sm transition ${
+                              isActive
+                                ? 'bg-green-50 text-[#0f7a24]'
+                                : 'text-slate-700 hover:bg-slate-100 hover:text-[#0f7a24]'
+                            }`}
+                          >
+                            <span className="mt-0.5 min-w-7 text-xs font-semibold text-slate-500">{index + 1}.</span>
+                            <span className="leading-snug">{section.title}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </div>
+              )}
+
+              <div className="mt-4 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-sm backdrop-blur">
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Share This Case Study</p>
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  {shareLinks.map(item => (
+                    <a
+                      key={item.label}
+                      href={item.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="rounded-lg border border-slate-200 px-3 py-2 text-center text-xs font-semibold text-slate-700 transition hover:border-[#0f7a24] hover:text-[#0f7a24]"
+                    >
+                      {item.label}
+                    </a>
+                  ))}
+                </div>
+
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={handleShareMore}
+                    className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-[#0f7a24] hover:text-[#0f7a24]"
+                  >
+                    More Apps
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCopyLink}
+                    className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-[#0f7a24] hover:text-[#0f7a24]"
+                  >
+                    Copy Link
+                  </button>
+                </div>
+
+                {shareNote && <p className="mt-3 text-xs text-slate-500">{shareNote}</p>}
+              </div>
+            </aside>
           </div>
         )}
       </div>
