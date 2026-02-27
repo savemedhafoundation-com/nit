@@ -4,9 +4,15 @@ import heroBanner from '../assets/photo/bg.png';
 import getInvolvedImage from '../assets/photo/ethicalGuidance.png';
 import api from '../utils/api';
 
+const LATEST_FEED_PAGE_SIZE = 6;
+
 const Blog = () => {
   const [latestBlogs, setLatestBlogs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [latestFeedBlogs, setLatestFeedBlogs] = useState([]);
+  const [latestFeedLoading, setLatestFeedLoading] = useState(true);
+  const [latestFeedPage, setLatestFeedPage] = useState(1);
+  const [latestFeedPages, setLatestFeedPages] = useState(1);
 
   useEffect(() => {
     let isMounted = true;
@@ -36,6 +42,47 @@ const Blog = () => {
       isMounted = false;
     };
   }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadLatestFeedBlogs = async () => {
+      try {
+        setLatestFeedLoading(true);
+        const { data } = await api.get('/blogs', {
+          params: { page: latestFeedPage, limit: LATEST_FEED_PAGE_SIZE },
+        });
+        const items = Array.isArray(data?.data) ? data.data : [];
+        const pages = Math.max(1, Number(data?.pagination?.pages) || 1);
+
+        if (isMounted) {
+          setLatestFeedBlogs(items);
+          setLatestFeedPages(pages);
+        }
+      } catch (error) {
+        if (isMounted) {
+          setLatestFeedBlogs([]);
+          setLatestFeedPages(1);
+        }
+      } finally {
+        if (isMounted) {
+          setLatestFeedLoading(false);
+        }
+      }
+    };
+
+    loadLatestFeedBlogs();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [latestFeedPage]);
+
+  useEffect(() => {
+    if (latestFeedPage > latestFeedPages) {
+      setLatestFeedPage(latestFeedPages);
+    }
+  }, [latestFeedPage, latestFeedPages]);
 
   const formatDate = value => {
     if (!value) return '';
@@ -80,7 +127,7 @@ const Blog = () => {
     )
     .slice(0, 2);
 
-  const latestFeed = latestBlogs.slice(0, 6).map(blog => ({
+  const latestFeed = latestFeedBlogs.map(blog => ({
     id: blog._id,
     title: blog.title,
     image: blog.imageUrl,
@@ -216,12 +263,12 @@ const Blog = () => {
                 Latest What We Do
               </h2>
             </div>
-            <button className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-600 shadow-sm">
-              &gt;&gt;
-            </button>
+            <p className="rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-semibold uppercase tracking-[0.15em] text-slate-600 shadow-sm">
+              Page {latestFeedPage} of {latestFeedPages}
+            </p>
           </div>
-          {loading && loadingBar}
-          {!loading && latestFeed.length > 0 && (
+          {latestFeedLoading && loadingBar}
+          {!latestFeedLoading && latestFeed.length > 0 && (
             <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {latestFeed.map(article => (
                 <Link
@@ -246,8 +293,28 @@ const Blog = () => {
               ))}
             </div>
           )}
-          {!loading && latestFeed.length === 0 && (
+          {!latestFeedLoading && latestFeed.length === 0 && (
             <p className="mt-6 text-sm text-slate-500">No blogs available yet.</p>
+          )}
+          {!latestFeedLoading && latestFeedPages > 1 && (
+            <div className="mt-6 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setLatestFeedPage(prev => Math.max(1, prev - 1))}
+                disabled={latestFeedPage === 1}
+                className="rounded-full border border-slate-300 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.15em] text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Prev
+              </button>
+              <button
+                type="button"
+                onClick={() => setLatestFeedPage(prev => Math.min(latestFeedPages, prev + 1))}
+                disabled={latestFeedPage === latestFeedPages}
+                className="rounded-full border border-slate-300 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.15em] text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Next
+              </button>
+            </div>
           )}
         </div>
 

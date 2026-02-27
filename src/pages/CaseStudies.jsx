@@ -1,6 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import $ from 'jquery';
 import { Link } from 'react-router-dom';
 import api from '../utils/api';
+import caseStudyAfterImage from '../assets/photo/1.png';
+import caseStudyBeforeImage from '../assets/photo/1_2.png';
 
 const RECENT_ITEMS_COUNT = 3;
 const ALL_CASE_STUDIES_PAGE_SIZE = 6;
@@ -102,6 +105,7 @@ const CaseStudies = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const sliderContainerRef = useRef(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -174,6 +178,83 @@ const CaseStudies = () => {
     }
   }, [currentPage, totalPages]);
 
+  useEffect(() => {
+    const container = sliderContainerRef.current;
+    if (!container) return undefined;
+
+    const $container = $(container);
+    const $leftImage = $container.find('[data-before-image]');
+    const $line = $container.find('[data-slider-line]');
+    const $handle = $container.find('[data-slider-handle]');
+    if (!$leftImage.length || !$line.length || !$handle.length) {
+      return undefined;
+    }
+
+    const ns = '.caseStudiesComparisonSlider';
+    const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+    let dragging = false;
+    let currentPercent = 50;
+    const initialUserSelect = document.body.style.userSelect;
+
+    const setPosition = percent => {
+      currentPercent = clamp(percent, 0, 100);
+      $leftImage.css('clip-path', `inset(0 ${100 - currentPercent}% 0 0)`);
+      $line.css('left', `${currentPercent}%`);
+      $handle.css('left', `${currentPercent}%`);
+    };
+
+    const readClientX = event => {
+      const touch =
+        event.originalEvent?.touches?.[0] || event.originalEvent?.changedTouches?.[0];
+      if (touch) return touch.clientX;
+      return event.clientX;
+    };
+
+    const setPositionFromEvent = event => {
+      const clientX = readClientX(event);
+      if (typeof clientX !== 'number') return;
+      const rect = container.getBoundingClientRect();
+      if (!rect.width) return;
+      const nextPercent = ((clientX - rect.left) / rect.width) * 100;
+      setPosition(nextPercent);
+    };
+
+    const startDragging = event => {
+      dragging = true;
+      document.body.style.userSelect = 'none';
+      setPositionFromEvent(event);
+      event.preventDefault();
+    };
+
+    const moveDragging = event => {
+      if (!dragging) return;
+      setPositionFromEvent(event);
+      event.preventDefault();
+    };
+
+    const stopDragging = () => {
+      dragging = false;
+      document.body.style.userSelect = initialUserSelect;
+    };
+
+    const handleResize = () => {
+      setPosition(currentPercent);
+    };
+
+    $container.on(`mousedown${ns} touchstart${ns}`, startDragging);
+    $(window).on(`mousemove${ns} touchmove${ns}`, moveDragging);
+    $(window).on(`mouseup${ns} touchend${ns} touchcancel${ns}`, stopDragging);
+    $(window).on(`resize${ns}`, handleResize);
+
+    setPosition(50);
+
+    return () => {
+      stopDragging();
+      $container.off(ns);
+      $(window).off(ns);
+    };
+  }, []);
+
   const loadingBar = (
     <div className="mt-8 flex items-center justify-center">
       <div className="h-2 w-full max-w-[320px] overflow-hidden rounded-full bg-slate-200">
@@ -184,6 +265,57 @@ const CaseStudies = () => {
 
   return (
     <section className="bg-[#f3f1ec] text-slate-900">
+      {/* before and after image effect */}
+    
+        <div
+          ref={sliderContainerRef}
+          className="relative h-[40vh] min-h-[320px] w-full overflow-hidden  shadow-[0_28px_70px_-45px_rgba(0,0,0,0.8)] sm:h-[52vh]"
+        >
+          <img
+            src={caseStudyAfterImage}
+            className="absolute inset-0 h-full w-full object-cover"
+            alt="After"
+            draggable="false"
+          />
+          <img
+            src={caseStudyBeforeImage}
+            data-before-image
+            className="absolute inset-0 z-20 h-full w-full object-cover"
+            alt="Before"
+            draggable="false"
+            style={{ clipPath: 'inset(0 50% 0 0)' }}
+          />
+
+          <div className="absolute inset-0 z-30 bg-black/20" />
+
+          <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center px-4 text-center">
+            <h1
+              className="max-w-5xl text-3xl font-semibold leading-[1.2] text-white sm:text-4xl lg:text-3xl"
+              style={{
+                textShadow:
+                  '0 0 1px rgba(15,122,36,0.96), 0 0 7px rgba(15,122,36,0.76), 0 10px 24px rgba(0,0,0,0.56)',
+              }}
+            >
+              Real Cases. Measurable Recovery. The Science of Natural Immunotherapy in Action.
+            </h1>
+          </div>
+
+          <div
+            data-slider-line
+            className="pointer-events-none absolute bottom-0 top-0 z-50 w-[3px] -translate-x-1/2 bg-[#ff5f00]"
+            style={{ left: '50%' }}
+          />
+          <button
+            type="button"
+            aria-label="Drag to compare before and after images"
+            data-slider-handle
+            className="absolute left-1/2 top-1/3 z-[60] flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize items-center justify-center rounded-full border-2 border-white bg-[#ff5f00] text-xl font-semibold text-white shadow-[0_10px_30px_rgba(0,0,0,0.45)]"
+          >
+            <span aria-hidden="true">&harr;</span>
+          </button>
+        </div>
+     
+
       <div className="mx-auto w-full max-w-[1280px] px-4 py-10 sm:px-6 lg:px-8">
         <div className="overflow-hidden rounded-[28px] bg-gradient-to-br from-[#1a6d27] via-[#1f8f35] to-[#6ebe3a] p-8 text-white shadow-[0_28px_70px_-45px_rgba(0,0,0,0.8)] sm:p-10">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-white/80">NIT Research</p>

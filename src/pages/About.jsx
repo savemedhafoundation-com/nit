@@ -43,24 +43,24 @@ const achievements = [
 const About = () => {
   return (
     <div className="min-h-screen w-full overflow-x-hidden bg-[#f4fbe7] text-slate-900">
-      <div className="mx-auto max-w-full px-4 sm:px-6 lg:px-0">
+      <div className="relative mx-auto max-w-full px-4 sm:px-6 lg:px-0">
         <AnimatedDepthHero variant="section" />
         <div
           className="
-    absolute
-    inset-x-0
-    top-[46vh]
-    h-2
-    sm:top-[50vh]
-    sm:h-3
-    lg:top-[52vh]
-    lg:h-[20px]
-    bg-gradient-to-r
-    from-[#0d6615]
-    via-[#76e16d]
-    to-[#0d6615]
-    z-[5]
-  "
+            pointer-events-none
+            absolute
+            inset-x-0
+            bottom-0
+            z-[5]
+            h-2
+            translate-y-1/2
+            bg-gradient-to-r
+            from-[#0d6615]
+            via-[#76e16d]
+            to-[#0d6615]
+            sm:h-3
+            lg:h-[20px]
+          "
         />
       </div>
       {/* Section 1 - Introduction */}

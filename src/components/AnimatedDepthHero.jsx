@@ -111,7 +111,7 @@ const AnimatedDepthHero = ({ variant = "full" }) => {
 
      <div className="depth-center-title">
       <span className="depth-center-title-text">About NIT</span>
-      <EyeFollowWord className="depth-center-eye !px-0 !py-0 bg-transparent" ariaLabel="Health monitoring eyes" />
+      {/* <EyeFollowWord className="depth-center-eye !px-0 !py-0 bg-transparent" ariaLabel="Health monitoring eyes" /> */}
      </div>
 
     </div>
