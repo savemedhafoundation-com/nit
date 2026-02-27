@@ -10,7 +10,7 @@ import heroBackground from "../assets/photo/Rectangle 154.png";
 import ethicalguide from "../assets/photo/ethicalGuidance.png";
 import HerBackgroundVideo from "../../public/4.mp4";
 import missionImage from "../assets/photo/Rectangle 153.png";
-import beliefSecondaryImage from "../assets/photo/Rectangle 158.png";
+import beliefSecondaryImage from "../assets/photo/Rectangle 151.png";
 import boosterImage from "../assets/photo/Rectangle 162.png";
 import chairmanMessageImage from "../assets/photo/chairman-message.png";
 import sectionVideo from "../assets/photo/demo.mp4";
@@ -1340,9 +1340,9 @@ lg:flex-row lg:items-center lg:justify-between lg:px-8`}
         </div>
       </div>
 
-      <section className="px-0 mb-5 mt-[800px] lg:px-10">
-        <div className="mx-auto  sm:max-w-[1180px] overflow-hidden rounded-[40px] bg-gradient-to-r from-[#0c4d1a] via-[#0b8d26] to-[#0c4d1a] shadow-[0_32px_60px_rgba(5,46,16,0.4)]">
-          <div className="flex flex-col items-center gap-10 px-8 py-12 text-center text-white lg:flex-row lg:items-center lg:justify-between lg:text-left">
+      <section className="mb-5 mt-[800px] w-full">
+        <div className="w-full overflow-hidden bg-gradient-to-r from-[#0c4d1a] via-[#0b8d26] to-[#0c4d1a] shadow-[0_32px_60px_rgba(5,46,16,0.4)]">
+          <div className="mx-auto flex w-full max-w-[1400px] flex-col items-center gap-10 px-8 py-12 text-center text-white lg:flex-row lg:items-center lg:justify-between lg:px-10 lg:text-left">
             <div className="max-w-[520px] space-y-4 font-lora text-lg leading-9">
               <p className="text-2xl font-semibold text-white/95">
                 “We don't treat diseases we restore life.”

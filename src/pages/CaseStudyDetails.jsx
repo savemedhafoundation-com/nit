@@ -535,9 +535,18 @@ const CaseStudyDetails = () => {
         .case-study-anchor {
           scroll-margin-top: 104px;
         }
+        .case-study-scroll-hidden {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+        }
+        .case-study-scroll-hidden::-webkit-scrollbar {
+          display: none;
+          width: 0;
+          height: 0;
+        }
       `}</style>
 
-      <div className="mx-auto w-full max-w-[1200px] px-4 py-10 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[1800px] px-4 py-10 sm:px-6 lg:px-8">
         <nav aria-label="Breadcrumb" className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
           <ol className="flex flex-wrap items-center gap-2">
             <li>
@@ -597,8 +606,8 @@ const CaseStudyDetails = () => {
         )}
 
         {!status.loading && !status.error && caseStudy && (
-          <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start">
-            <div className="rounded-2xl bg-white shadow-sm overflow-hidden">
+          <div className="mt-8 grid gap-6 lg:h-[calc(100vh-7rem)] lg:grid-cols-[220px_minmax(0,1fr)_220px] lg:items-start">
+            <div className="case-study-scroll-hidden rounded-2xl bg-white shadow-sm overflow-hidden lg:col-start-2 lg:h-[calc(100vh-7rem)] lg:overflow-y-auto">
               {sections.map((section, index) => (
                 <Fragment key={section.id}>
                   {section.type === 'rich' && (
@@ -628,9 +637,9 @@ const CaseStudyDetails = () => {
               </div>
             </div>
 
-            <aside className="hidden lg:block lg:sticky lg:top-24">
+            <aside className="grid gap-4 lg:contents">
               {sections.length > 0 && (
-                <div className="rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-sm backdrop-blur">
+                <div className="case-study-scroll-hidden rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-sm backdrop-blur lg:col-start-3 lg:row-start-1 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto">
                   <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Index</p>
                   <ol className="mt-4 space-y-1">
                     {sections.map((section, index) => {
@@ -656,7 +665,7 @@ const CaseStudyDetails = () => {
                 </div>
               )}
 
-              <div className="mt-4 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-sm backdrop-blur">
+              <div className="case-study-scroll-hidden mt-4 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-sm backdrop-blur lg:col-start-1 lg:row-start-1 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:mt-0">
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Share This Case Study</p>
                 <div className="mt-4 grid grid-cols-2 gap-2">
                   {shareLinks.map(item => (
