@@ -61,7 +61,7 @@ const DesktopNavbar = () => {
         className="hidden items-center gap-2 transition hover:text-white/90 sm:flex"
       >
         <MdEmail className="text-[14px]" />
-        <span>info@medhaclinic.com</span>
+        <span>info@nit.care</span>
       </a>
 
       {/* Phone – always visible */}

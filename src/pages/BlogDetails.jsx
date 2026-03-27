@@ -366,6 +366,30 @@ const BlogDetails = () => {
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Source+Sans+3:wght@400;500;600&display=swap');
 
+        .blog-description {
+          min-width: 0;
+          overflow-wrap: break-word;
+          word-break: break-word;
+        }
+
+        .blog-description * {
+          max-width: 100%;
+        }
+
+        .blog-description p,
+        .blog-description li,
+        .blog-description h1,
+        .blog-description h2,
+        .blog-description h3,
+        .blog-description h4,
+        .blog-description h5,
+        .blog-description h6,
+        .blog-description blockquote {
+          white-space: normal;
+          overflow-wrap: break-word;
+          word-break: break-word;
+        }
+
         .blog-description ol {
           list-style: decimal;
           padding-left: 1.5rem;
@@ -412,7 +436,7 @@ const BlogDetails = () => {
         </nav>
 
         <div className="mt-6 grid gap-8 lg:grid-cols-[2.1fr_1fr]">
-          <article className="overflow-hidden rounded-[28px] bg-white shadow-[0_24px_60px_-40px_rgba(0,0,0,0.6)]">
+          <article className="min-w-0 overflow-hidden rounded-[28px] bg-white shadow-[0_24px_60px_-40px_rgba(0,0,0,0.6)]">
             <div className="relative aspect-[16/9] sm:aspect-[16/9] lg:aspect-[16/9]">
               {!status.loading && (
                 <img
@@ -477,7 +501,7 @@ const BlogDetails = () => {
               )}
 
               {!status.loading && post?.description && (
-                <div className="blog-description mt-6">{renderDescription()}</div>
+                <div className="blog-description mt-6 min-w-0">{renderDescription()}</div>
               )}
 
               {!status.loading && Array.isArray(post?.faqs) && post.faqs.length > 0 && (
