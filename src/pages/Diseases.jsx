@@ -1,9 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { fetchDiseases } from '../services/api';
 import WaterTherapy from '../components/WaterTherapy';
+import SEO from '../components/SEO';
 
 const sanitizeText = value =>
   typeof value === 'string' ? value.replace(/\uFFFD/g, "'").replace(/\s+/g, ' ').trim() : value;
+
+const slugify = value =>
+  String(value || '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 
 const STATIC_SPECIALTIES = {
   main: [
@@ -367,6 +376,7 @@ const Diseases = () => {
   const [loading, setLoading] = useState(false);
   const [alert, setAlert] = useState('');
   const [showOthers, setShowOthers] = useState(false);
+  const [hashTarget, setHashTarget] = useState('');
 
   useEffect(() => {
     const load = async () => {
@@ -432,15 +442,61 @@ const Diseases = () => {
     [specialties]
   );
 
+  useEffect(() => {
+    const syncFromHash = () => {
+      const nextHash = decodeURIComponent(window.location.hash.replace(/^#/, ''));
+      setHashTarget(nextHash);
+      if (!nextHash) return;
+
+      const specialtyMatch = allSpecialties.find(spec => spec.key === nextHash);
+      if (specialtyMatch) {
+        setActiveKey(specialtyMatch.key);
+        return;
+      }
+
+      const diseaseMatch = allSpecialties.find(spec =>
+        spec.diseases.some(disease => slugify(disease.name) === nextHash)
+      );
+
+      if (diseaseMatch) {
+        setActiveKey(diseaseMatch.key);
+      }
+    };
+
+    syncFromHash();
+    window.addEventListener('hashchange', syncFromHash);
+    return () => window.removeEventListener('hashchange', syncFromHash);
+  }, [allSpecialties]);
+
   const activeSpecialty = useMemo(
     () => allSpecialties.find(spec => spec.key === activeKey) || specialties.main[0],
     [activeKey, specialties.main, allSpecialties]
   );
 
-  const diseasesToRender = activeSpecialty?.diseases || [];
+  const diseasesToRender = useMemo(() => activeSpecialty?.diseases || [], [activeSpecialty]);
+  const activeDiseaseName = useMemo(() => {
+    if (!hashTarget) return '';
+    const disease = allSpecialties
+      .flatMap(spec => spec.diseases)
+      .find(item => slugify(item.name) === hashTarget);
+    return disease?.name || '';
+  }, [allSpecialties, hashTarget]);
+
+  useEffect(() => {
+    if (!hashTarget) return;
+    const timer = window.setTimeout(() => {
+      document.getElementById(hashTarget)?.scrollIntoView({ block: 'start' });
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [activeKey, diseasesToRender, hashTarget]);
 
   return (
     <>
+      <SEO
+        title="Diseases Treated with Natural Immunotherapy | NIT Care"
+        description="Explore Natural Immunotherapy support for cancer, kidney disease, heart disease, blood disorders and chronic conditions."
+        canonical="/diseases"
+      />
       <div className="bg-white sm:px-0 lg:px-0">
         <div className="mx-auto max-w-full px-6 lg:px-0">
           <WaterTherapy />
@@ -448,6 +504,29 @@ const Diseases = () => {
       </div>
       <section className="bg-white">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+          <nav aria-label="Breadcrumb" className="mb-8 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
+            <ol className="flex flex-wrap items-center gap-2">
+              <li>
+                <Link to="/" className="hover:text-primary-500">
+                  Home
+                </Link>
+              </li>
+              <li className="text-slate-300">&gt;</li>
+              <li>
+                <Link to="/diseases" className="hover:text-primary-500">
+                  Diseases Treated
+                </Link>
+              </li>
+              <li className="text-slate-300">&gt;</li>
+              <li className="text-slate-700">{activeSpecialty.label}</li>
+              {activeDiseaseName && (
+                <>
+                  <li className="text-slate-300">&gt;</li>
+                  <li className="text-slate-700">{activeDiseaseName}</li>
+                </>
+              )}
+            </ol>
+          </nav>
           <div className="max-w-5xl">
             <span className="text-sm font-semibold uppercase tracking-widest text-primary-500">Our Disease</span>
             <h1 className="mt-3 text-3xl font-semibold text-slate-900">Choose From Below Specialities</h1>
@@ -539,7 +618,9 @@ const Diseases = () => {
           )}
 
           <div className="mt-8 max-w-4xl">
-            <h2 className="text-2xl font-semibold text-slate-900">{activeSpecialty.label}</h2>
+            <h2 id={activeSpecialty.key} className="scroll-mt-28 text-2xl font-semibold text-slate-900">
+              {activeSpecialty.label}
+            </h2>
             <p className="mt-3 text-sm text-slate-600">{activeSpecialty.description}</p>
           </div>
 
@@ -550,16 +631,31 @@ const Diseases = () => {
               {diseasesToRender.map(disease => (
                 <article
                   key={disease.id}
+                  id={slugify(disease.name)}
                   className="flex h-full flex-col rounded-2xl border border-primary-100 bg-primary-50/60 p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
                 >
                   <h3 className="text-lg font-semibold text-slate-900">{disease.name}</h3>
                   <p className="mt-3 flex-1 text-sm text-slate-600">{disease.description}</p>
-                  <button
-                    type="button"
-                    className="mt-6 inline-flex w-max items-center rounded-full bg-primary-500 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-300"
-                  >
-                    Read More
-                  </button>
+                  <div className="mt-6 flex flex-wrap gap-2">
+                    <Link
+                      to={`/diseases#${slugify(disease.name)}`}
+                      className="inline-flex items-center rounded-full bg-primary-500 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-300"
+                    >
+                      Disease
+                    </Link>
+                    <Link
+                      to="/case-studies"
+                      className="inline-flex items-center rounded-full border border-primary-200 bg-white px-4 py-2 text-sm font-semibold text-primary-600 hover:border-primary-400"
+                    >
+                      Success Story
+                    </Link>
+                    <Link
+                      to="/contact"
+                      className="inline-flex items-center rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:border-primary-300 hover:text-primary-600"
+                    >
+                      Contact
+                    </Link>
+                  </div>
                 </article>
               ))}
             </div>

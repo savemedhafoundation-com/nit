@@ -48,6 +48,9 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   response => response,
   error => {
+    // Route changes and React effect cleanup intentionally abort requests.
+    if (axios.isCancel(error)) return Promise.reject(error);
+
     if (error.code === 'ECONNABORTED') {
       console.error('API timeout:', error.message);
     }

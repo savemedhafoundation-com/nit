@@ -1,9 +1,9 @@
-import { motion } from "framer-motion";
-import cellStage from "../assets/photo/cell.png";
-import toxinStage from "../assets/photo/toxin.png";
-import detoxStage from "../assets/photo/detox.png";
-import repairStage from "../assets/photo/repair.png";
-import recoveryStage from "../assets/photo/recovery.png";
+import { motion as Motion } from "framer-motion";
+import cellStage from "../assets/photo/cell.webp";
+import toxinStage from "../assets/photo/toxin.webp";
+import detoxStage from "../assets/photo/detox.webp";
+import repairStage from "../assets/photo/repair.webp";
+import recoveryStage from "../assets/photo/recovery.webp";
 
 export default function HowNITWorks() {
   const stages = [
@@ -48,7 +48,7 @@ export default function HowNITWorks() {
       {/* Stages */}
       <div className="flex flex-col md:flex-row items-center justify-center gap-6 px-6">
         {stages.map((stage, i) => (
-          <motion.div
+          <Motion.div
             key={stage.title}
             initial={{ opacity: 0, y: 100 }}     // 👈 starts from bottom
             whileInView={{ opacity: 1, y: 0 }}   // 👈 rises up smoothly
@@ -57,10 +57,12 @@ export default function HowNITWorks() {
             className="flex flex-col items-center text-center max-w-[220px] bg-white rounded-3xl shadow-[0_14px_32px_rgba(8,63,18,0.15)] p-6 min-h-[360px]"
           >
             {/* Image */}
-            <motion.img
+            <Motion.img
               src={stage.img}
               alt={stage.title}
               className="w-32 h-32 rounded-full object-cover shadow-lg mb-5 border-[5px] border-[#74C425]"
+              loading="lazy"
+              decoding="async"
               initial={{ scale: 0.9 }}
               whileHover={{ scale: 1.05, rotate: 3 }}
               transition={{ type: "spring", stiffness: 200, damping: 10 }}
@@ -78,7 +80,7 @@ export default function HowNITWorks() {
 
             {/* Arrow between steps */}
             {i < stages.length - 1 && (
-              <motion.span
+              <Motion.span
                 initial={{ opacity: 0 }}
                 whileInView={{ opacity: 1 }}
                 transition={{ delay: i * 0.3 + 0.2 }}
@@ -86,9 +88,9 @@ export default function HowNITWorks() {
                 className="text-3xl text-gray-400 mt-3"
               >
                 ➜
-              </motion.span>
+              </Motion.span>
             )}
-          </motion.div>
+          </Motion.div>
         ))}
       </div>
     </section>

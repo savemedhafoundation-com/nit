@@ -57,7 +57,7 @@ const WaterTherapy = () => {
     //   clearInterval(dropInterval);
       try {
         $container.ripples('destroy');
-      } catch (error) {
+      } catch {
         // Ignore teardown errors from the plugin.
       }
     };

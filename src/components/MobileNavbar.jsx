@@ -1,13 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import nitLogoGreen from "../assets/photo/NIT final.png";
-import nitLogoWhite from "../assets/photo/NIT white.png";
+import nitLogoGreen from "../assets/photo/NIT final.webp";
+import nitLogoWhite from "../assets/photo/NIT white.webp";
 import { FaPhoneAlt } from "react-icons/fa";
-import { FiMapPin, FiMenu, FiSearch, FiX } from "react-icons/fi";
+import { FiBookOpen, FiMapPin, FiMenu, FiSearch, FiX } from "react-icons/fi";
 
 const navItems = [
   { label: "HOME", path: "/" },
-  { label: "ABOUT NIT", path: "/about" },
+  {
+    label: "ABOUT NIT",
+    path: "/about",
+    caret: true,
+    children: [{ label: "MEDICAL REVIEW BOARD", path: "/medical-review-board" }],
+  },
   { label: "OUR THERAPIES", path: "/diseases", caret: true },
   { label: "WHY CHOOSE NIT", path: "/boosters" },
   {
@@ -17,6 +22,7 @@ const navItems = [
     children: [{ label: "REPORT EXPLAINER", path: "/upload-report" }],
   },
   { label: "BLOG", path: "/blog" },
+  { label: "EBOOKS", path: "/ebooks", icon: FiBookOpen },
   { label: "CASE STUDIES", path: "/case-studies" },
 ];
 
@@ -89,7 +95,7 @@ const MobileNavbar = () => {
   }, [searchQuery, searchableRoutes]);
 
   return (
-    <header className="sticky top-0 z-40 md:hidden">
+    <header className="sticky top-0 z-40 xl:hidden">
       <div className="relative bg-gradient-to-r from-[#54E040] to-[#002902]">
         <div className="relative mx-auto flex h-12 items-center justify-between px-3">
           <div
@@ -149,10 +155,11 @@ const MobileNavbar = () => {
       </div>
 
       <div
-        className={`fixed inset-0 z-[60] md:hidden ${
+        className={`fixed inset-0 z-[60] xl:hidden ${
           isSearchOpen ? "pointer-events-auto" : "pointer-events-none"
         }`}
         aria-hidden={!isSearchOpen}
+        inert={!isSearchOpen}
       >
         <div
           className={`absolute inset-0 bg-black/40 transition-opacity duration-300 ease-in-out ${
@@ -257,10 +264,11 @@ const MobileNavbar = () => {
       </div>
 
       <div
-        className={`fixed inset-0 z-50 md:hidden ${
+        className={`fixed inset-0 z-50 xl:hidden ${
           isOpen ? "pointer-events-auto" : "pointer-events-none"
         }`}
         aria-hidden={!isOpen}
+        inert={!isOpen}
       >
         <div
           className={`absolute inset-0 bg-black/40 transition-opacity duration-300 ease-in-out ${
@@ -275,7 +283,7 @@ const MobileNavbar = () => {
           }`}
           aria-label="Mobile menu"
         >
-          <div className="relative h-full w-full overflow-hidden rounded-r-2xl ">
+          <div className="relative h-full w-full overflow-y-auto rounded-r-2xl bg-[#005e05]">
             <div
               className="absolute inset-0 bg-gradient-to-b from-[#54E040] to-[#002902] [clip-path:polygon(0_0,99%_0,99%_50%,49%_40%,0_50%)]"
               aria-hidden="true"
@@ -290,7 +298,7 @@ const MobileNavbar = () => {
               <FiX className="h-4 w-4" />
             </button>
 
-            <nav className="relative mt-12 space-y-2 px-5 pb-12 font-inter">
+            <nav aria-label="Main navigation" className="relative mt-12 space-y-2 px-5 pb-12 font-inter">
               {navItems.map((item) => (
                 <div key={item.path}>
                   <NavLink
@@ -305,7 +313,10 @@ const MobileNavbar = () => {
                     }
                     onClick={closeMenu}
                   >
-                    <span>{item.label}</span>
+                    <span className="flex items-center gap-2">
+                      {item.icon && <item.icon className="h-4 w-4" aria-hidden="true" />}
+                      {item.label}
+                    </span>
                     {item.caret ? (
                       <svg
                         className="h-3 w-3 text-current"

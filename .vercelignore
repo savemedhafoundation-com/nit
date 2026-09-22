@@ -1,0 +1,10 @@
+.git
+.vercel
+node_modules
+dist
+coverage
+.env*
+src/__tests__
+**/*.test.*
+**/*.spec.*
+

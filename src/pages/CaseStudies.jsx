@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import $ from 'jquery';
 import { Link } from 'react-router-dom';
 import api from '../utils/api';
-import caseStudyAfterImage from '../assets/photo/1.png';
-import caseStudyBeforeImage from '../assets/photo/1_2.png';
+import SEO from '../components/SEO';
+import caseStudyAfterImage from '../assets/photo/1.webp';
+import caseStudyBeforeImage from '../assets/photo/1_2.webp';
 
 const RECENT_ITEMS_COUNT = 3;
 const ALL_CASE_STUDIES_PAGE_SIZE = 6;
@@ -68,7 +69,13 @@ const CaseStudyCard = ({ card }) => (
   <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_18px_40px_-30px_rgba(0,0,0,0.65)]">
     <div className="relative h-52 bg-slate-100">
       {card.coverImage ? (
-        <img className="h-full w-full object-cover" src={card.coverImage} alt={card.title} />
+        <img
+          className="h-full w-full object-cover"
+          src={card.coverImage}
+          alt={card.title}
+          loading="lazy"
+          decoding="async"
+        />
       ) : (
         <div className="grid h-full place-items-center text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
           No image
@@ -265,6 +272,12 @@ const CaseStudies = () => {
 
   return (
     <section className="bg-[#f3f1ec] text-slate-900">
+      <SEO
+        title="Patient Success Stories | NIT Care"
+        description="Real patient case studies and Natural Immunotherapy recovery stories from NIT Care."
+        canonical="/case-studies"
+        image={caseStudyAfterImage}
+      />
       {/* before and after image effect */}
     
         <div
@@ -276,6 +289,8 @@ const CaseStudies = () => {
             className="absolute inset-0 h-full w-full object-cover"
             alt="After"
             draggable="false"
+            fetchPriority="high"
+            decoding="async"
           />
           <img
             src={caseStudyBeforeImage}
@@ -283,10 +298,27 @@ const CaseStudies = () => {
             className="absolute inset-0 z-20 h-full w-full object-cover"
             alt="Before"
             draggable="false"
+            fetchPriority="high"
+            decoding="async"
             style={{ clipPath: 'inset(0 50% 0 0)' }}
           />
 
           <div className="absolute inset-0 z-30 bg-black/20" />
+
+          <nav
+            aria-label="Breadcrumb"
+            className="absolute left-4 top-4 z-50 text-xs font-semibold uppercase tracking-[0.2em] text-white/80 sm:left-6"
+          >
+            <ol className="flex flex-wrap items-center gap-2">
+              <li>
+                <Link to="/" className="hover:text-white">
+                  Home
+                </Link>
+              </li>
+              <li className="text-white/50">&gt;</li>
+              <li className="text-white">Case Studies</li>
+            </ol>
+          </nav>
 
           <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center px-4 text-center">
             <h1

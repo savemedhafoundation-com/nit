@@ -1,10 +1,22 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import heroBanner from '../assets/photo/bg.png';
-import getInvolvedImage from '../assets/photo/ethicalGuidance.png';
+import heroBanner from '../assets/photo/bg.webp';
+import getInvolvedImage from '../assets/photo/ethicalGuidance.webp';
 import api from '../utils/api';
+import SEO from '../components/SEO';
+import { resolveAuthorProfile, resolveReviewerProfile } from '../data/experts';
 
 const LATEST_FEED_PAGE_SIZE = 6;
+
+const getAttribution = blog => {
+  const author = resolveAuthorProfile(blog?.writtenBy);
+  const reviewer = resolveReviewerProfile(blog?.reviewedBy);
+
+  return {
+    authorName: blog?.writtenBy || author.name,
+    reviewerName: blog?.reviewedBy || reviewer.name,
+  };
+};
 
 const Blog = () => {
   const [latestBlogs, setLatestBlogs] = useState([]);
@@ -25,7 +37,7 @@ const Blog = () => {
         if (isMounted) {
           setLatestBlogs(items);
         }
-      } catch (error) {
+      } catch {
         if (isMounted) {
           setLatestBlogs([]);
         }
@@ -59,7 +71,7 @@ const Blog = () => {
           setLatestFeedBlogs(items);
           setLatestFeedPages(pages);
         }
-      } catch (error) {
+      } catch {
         if (isMounted) {
           setLatestFeedBlogs([]);
           setLatestFeedPages(1);
@@ -100,8 +112,8 @@ const Blog = () => {
     ? {
         id: latestBlogs[0]._id,
         title: latestBlogs[0].title,
-        author: latestBlogs[0].writtenBy || 'NIT',
         image: latestBlogs[0].imageUrl,
+        ...getAttribution(latestBlogs[0]),
       }
     : null;
 
@@ -111,8 +123,8 @@ const Blog = () => {
     .map(blog => ({
       id: blog._id,
       title: blog.title,
-      author: blog.writtenBy || 'NIT',
       image: blog.imageUrl,
+      ...getAttribution(blog),
     }))
     .concat(
       latestBlogs
@@ -121,8 +133,8 @@ const Blog = () => {
         .map(blog => ({
           id: blog._id,
           title: blog.title,
-          author: blog.writtenBy || 'NIT',
           image: blog.imageUrl,
+          ...getAttribution(blog),
         }))
     )
     .slice(0, 2);
@@ -132,6 +144,7 @@ const Blog = () => {
     title: blog.title,
     image: blog.imageUrl,
     date: formatDate(blog.createdAt),
+    ...getAttribution(blog),
   }));
 
   const loadingBar = (
@@ -144,6 +157,12 @@ const Blog = () => {
 
   return (
     <section className="bg-[#f3f1ec] text-slate-900" style={{ fontFamily: '"Source Sans 3", sans-serif' }}>
+      <SEO
+        title="Health Blogs | NIT Care"
+        description="Latest healthcare, immunity and natural therapy articles."
+        canonical="/blog"
+        image={heroBanner}
+      />
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Source+Sans+3:wght@400;500;600&display=swap');
       `}</style>
@@ -152,10 +171,22 @@ const Blog = () => {
             className="absolute inset-0 h-full w-full object-cover opacity-90"
             src={heroBanner}
             alt="Lush green habitat"
+            fetchPriority="high"
+            decoding="async"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#2f3c1a]/85 via-[#2f3c1a]/60 to-transparent" />
           <div className="relative z-10 px-6 py-16 sm:px-10 lg:px-16">
-            <p className="text-xs uppercase tracking-[0.3em] text-lime-100/80">Home / What We Do</p>
+            <nav aria-label="Breadcrumb" className="text-xs font-semibold uppercase tracking-[0.24em] text-lime-100/80">
+              <ol className="flex flex-wrap items-center gap-2">
+                <li>
+                  <Link to="/" className="hover:text-white">
+                    Home
+                  </Link>
+                </li>
+                <li className="text-lime-100/55">&gt;</li>
+                <li className="text-white">Health Blogs</li>
+              </ol>
+            </nav>
             <h1
               className="mt-6 max-w-2xl text-3xl font-semibold text-white sm:text-4xl lg:text-[42px]"
               style={{ fontFamily: '"Playfair Display", serif' }}
@@ -198,10 +229,15 @@ const Blog = () => {
                     className="h-full w-full object-cover lg:object-contain bg-none"
                     src={featuredContent.image}
                     alt={featuredContent.title}
+                    loading="lazy"
+                    decoding="async"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/15 to-transparent" />
-                  <span className="absolute bottom-4 left-4 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-slate-700">
-                    By {featuredContent.author}
+                  <span className="absolute bottom-4 left-4 rounded-xl bg-white/90 px-3 py-2 text-xs font-semibold text-slate-700">
+                    <span className="block">Written by {featuredContent.authorName}</span>
+                    <span className="block text-[10px] uppercase tracking-[0.14em] text-slate-500">
+                      Reviewed by {featuredContent.reviewerName}
+                    </span>
                   </span>
                 </div>
                 <div className="p-6">
@@ -221,7 +257,13 @@ const Blog = () => {
                     className="block overflow-hidden rounded-2xl bg-white shadow-sm"
                   >
                     <div className="flex items-center gap-4 p-3">
-                      <img className="h-16 w-16 rounded-xl object-cover" src={article.image} alt={article.title} />
+                      <img
+                        className="h-16 w-16 rounded-xl object-cover"
+                        src={article.image}
+                        alt={article.title}
+                        loading="lazy"
+                        decoding="async"
+                      />
                       <div>
                         <p className="text-xs uppercase tracking-[0.2em] text-slate-400">Spotlight</p>
                         <h3
@@ -230,6 +272,12 @@ const Blog = () => {
                         >
                           {article.title}
                         </h3>
+                        <p className="mt-1 text-[11px] leading-4 text-slate-500">
+                          Written by {article.authorName}
+                        </p>
+                        <p className="text-[11px] leading-4 text-slate-500">
+                          Reviewed by {article.reviewerName}
+                        </p>
                       </div>
                     </div>
                   </Link>
@@ -277,7 +325,13 @@ const Blog = () => {
                   className="block overflow-hidden rounded-2xl bg-white shadow-[0_16px_36px_-28px_rgba(0,0,0,0.6)]"
                 >
                   <div className="relative h-44">
-                    <img className="h-full w-full object-contain" src={article.image} alt={article.title} />
+                    <img
+                      className="h-full w-full object-contain"
+                      src={article.image}
+                      alt={article.title}
+                      loading="lazy"
+                      decoding="async"
+                    />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
                   </div>
                   <div className="p-4">
@@ -288,6 +342,12 @@ const Blog = () => {
                     >
                       {article.title}
                     </h3>
+                    <p className="mt-2 text-[11px] leading-4 text-slate-500">
+                      Written by {article.authorName}
+                    </p>
+                    <p className="text-[11px] leading-4 text-slate-500">
+                      Reviewed by {article.reviewerName}
+                    </p>
                   </div>
                 </Link>
               ))}
@@ -342,7 +402,13 @@ const Blog = () => {
                   className="group overflow-hidden rounded-2xl bg-white shadow-[0_20px_40px_-32px_rgba(0,0,0,0.6)]"
                 >
                   <div className="relative h-44">
-                    <img className="h-full w-full object-cover" src={project.imageUrl} alt={project.title} />
+                    <img
+                      className="h-full w-full object-cover"
+                      src={project.imageUrl}
+                      alt={project.title}
+                      loading="lazy"
+                      decoding="async"
+                    />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-black/5 to-transparent" />
                     <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-slate-700">
                       {project.category}
@@ -355,6 +421,12 @@ const Blog = () => {
                     >
                       {project.title}
                     </h3>
+                    <p className="mt-2 text-[11px] leading-4 text-slate-500">
+                      Written by {getAttribution(project).authorName}
+                    </p>
+                    <p className="text-[11px] leading-4 text-slate-500">
+                      Reviewed by {getAttribution(project).reviewerName}
+                    </p>
                   </div>
                 </article>
               ))}
@@ -395,6 +467,8 @@ const Blog = () => {
                   className="h-full w-full object-cover"
                   src={getInvolvedImage}
                   alt="Wildlife closeup"
+                  loading="lazy"
+                  decoding="async"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
                 <p

@@ -4,7 +4,10 @@
   border-radius: 0px;
   min-height: 320px;
   color: #01050a;
-  background-image: url('/Group-9479.png');
+  background-image: image-set(
+    url('/Group-9479.avif') type('image/avif'),
+    url('/Group-9479.webp') type('image/webp')
+  );
   background-size: cover;
   background-position: center;
   box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);

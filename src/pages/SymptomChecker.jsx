@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import {
   startCheckerSession,
   fetchCheckerSymptoms,
@@ -11,6 +11,7 @@ import {
   createReportSnapshot,
 } from '../services/api';
 import BoostersParticles from '../components/BoostersParticles';
+import SEO from '../components/SEO';
 
 const steps = [
   'Info',
@@ -277,6 +278,11 @@ const SymptomChecker = ({ embedded = false }) => {
 
   return (
     <section className="bg-slate-900 text-slate-50">
+      <SEO
+        title="Symptom Checker | NIT Care"
+        description="Use the NIT Care non-diagnostic symptom checker to explore possible condition matches and natural therapy guidance."
+        canonical="/symptom-checker"
+      />
       <BoostersParticles name={"CHECK CAUSE FOR THE SYMPTOMS"} />
     <div className={outerClasses}>
     
@@ -297,7 +303,7 @@ const SymptomChecker = ({ embedded = false }) => {
         {error && <div className="mb-4 rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>}
 
         {activeStep === 0 && (
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm"
@@ -350,11 +356,11 @@ const SymptomChecker = ({ embedded = false }) => {
                 {loading ? 'Starting...' : 'Continue'}
               </button>
             </div>
-          </motion.div>
+          </Motion.div>
         )}
 
         {activeStep === 1 && (
-          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+          <Motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
             <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
               <Disclaimer message="Selections help surface conditions that may match your symptoms. This is not a substitute for professional care." />
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -451,11 +457,11 @@ const SymptomChecker = ({ embedded = false }) => {
                 </button>
               </div>
             </div>
-          </motion.div>
+          </Motion.div>
         )}
 
         {activeStep === 2 && (
-          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+          <Motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
             <Disclaimer message="Results list conditions that may match your symptoms. They are not a diagnosis or treatment plan." />
             <div className="grid gap-4 sm:grid-cols-2">
               {conditions.map(condition => (
@@ -476,11 +482,11 @@ const SymptomChecker = ({ embedded = false }) => {
                 Previous
               </button>
             </div>
-          </motion.div>
+          </Motion.div>
         )}
 
         {activeStep === 3 && selectedCondition && (
-          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+          <Motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
             <Disclaimer message="Natural Immunotherapy perspective is supportive and educational. Always work with qualified healthcare providers for diagnosis and urgent care." />
             <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -538,11 +544,11 @@ const SymptomChecker = ({ embedded = false }) => {
                 </button>
               </div>
             </div>
-          </motion.div>
+          </Motion.div>
         )}
 
         {activeStep === 4 && treatment && selectedCondition && (
-          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+          <Motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
             <Disclaimer message="Treatment content is for education and Natural Immunotherapy perspective. It is not a diagnosis, prescription, or substitute for professional care." />
             <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
               <div className="flex flex-col gap-2">
@@ -614,11 +620,11 @@ const SymptomChecker = ({ embedded = false }) => {
                 </button>
               </div>
             </div>
-          </motion.div>
+          </Motion.div>
         )}
 
         {activeStep === 5 && report && (
-          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+          <Motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
             <Disclaimer message="This report lists conditions that may match your symptoms. It is informational and not a clinical diagnosis." />
             <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -670,7 +676,7 @@ const SymptomChecker = ({ embedded = false }) => {
                 </ReportRow>
               </div>
             </div>
-          </motion.div>
+          </Motion.div>
         )}
       </div>
     </div>

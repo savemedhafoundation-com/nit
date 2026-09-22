@@ -1,56 +1,79 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
-import AIChatBot from '@/components/AIChatBot';
 import ScrollToTop from './components/ScrollToTop';
 import Home from './pages/Home';
-import About from './pages/About';
-import Diseases from './pages/Diseases';
-import Boosters from './pages/Boosters';
-import Blog from './pages/Blog';
-import BlogDetails from './pages/BlogDetails';
-import CaseStudies from './pages/CaseStudies';
-import CaseStudyDetails from './pages/CaseStudyDetails';
-import Contact from './pages/Contact';
-import SymptomChecker from './pages/SymptomChecker';
-import UploadReport from './pages/UploadReport';
-import ReportResult from './pages/ReportResult';
-import AnimatedDepthHero from './components/AnimatedDepthHero';
+
+const About = lazy(() => import('./pages/About'));
+const Diseases = lazy(() => import('./pages/Diseases'));
+const Boosters = lazy(() => import('./pages/Boosters'));
+const Blog = lazy(() => import('./pages/Blog'));
+const BlogDetails = lazy(() => import('./pages/BlogDetails'));
+const Ebooks = lazy(() => import('./pages/Ebooks'));
+const EbookDetails = lazy(() => import('./pages/EbookDetails'));
+const CaseStudies = lazy(() => import('./pages/CaseStudies'));
+const CaseStudyDetails = lazy(() => import('./pages/CaseStudyDetails'));
+const Contact = lazy(() => import('./pages/Contact'));
+const MedicalReviewBoard = lazy(() => import('./pages/MedicalReviewBoard'));
+const AuthorProfile = lazy(() => import('./pages/AuthorProfile'));
+const SymptomChecker = lazy(() => import('./pages/SymptomChecker'));
+const UploadReport = lazy(() => import('./pages/UploadReport'));
+const ReportResult = lazy(() => import('./pages/ReportResult'));
+const AIChatBot = lazy(() => import('@/components/AIChatBot'));
+
+const PageFallback = () => (
+  <div className="min-h-[40vh] bg-slate-50" aria-live="polite" />
+);
 
 function App() {
-  const [showSubscribe, setShowSubscribe] = useState(true);
+  const [showChat, setShowChat] = useState(false);
+
+  useEffect(() => {
+    const loadChat = () => setShowChat(true);
+
+    if ('requestIdleCallback' in window) {
+      const idleId = window.requestIdleCallback(loadChat, { timeout: 3000 });
+      return () => window.cancelIdleCallback(idleId);
+    }
+
+    const timerId = window.setTimeout(loadChat, 3000);
+    return () => window.clearTimeout(timerId);
+  }, []);
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 overflow-x-hidden">
       <ScrollToTop />
-      {showSubscribe && (
-        // <AnimatedDepthHero onClose={() => setShowSubscribe(false)} />
-        <></>
-        
-      )}
-      {/* {!showSubscribe && <Navbar />} */}
-      <Navbar/>
+      <Navbar />
       <main className="flex-1 w-full">
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/diseases" element={<Diseases />} />
-          <Route path="/boosters" element={<Boosters />} />
-          <Route path="/blog" element={<Blog />} />
-          <Route path="/blog/:id" element={<BlogDetails />} />
-          <Route path="/case-studies" element={<CaseStudies />} />
-          <Route path="/case-studies/:id" element={<CaseStudyDetails />} />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="/symptom-checker" element={<SymptomChecker />} />
-          <Route path="/upload-report" element={<UploadReport />} />
-          <Route path="/report-result" element={<ReportResult />} />
-          {/* <Route path='/new-design' element={<AnimatedDepthHero/>} /> */}
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <Suspense fallback={<PageFallback />}>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/diseases" element={<Diseases />} />
+            <Route path="/boosters" element={<Boosters />} />
+            <Route path="/blog" element={<Blog />} />
+            <Route path="/blog/:id" element={<BlogDetails />} />
+            <Route path="/ebooks" element={<Ebooks />} />
+            <Route path="/ebooks/:id" element={<EbookDetails />} />
+            <Route path="/case-studies" element={<CaseStudies />} />
+            <Route path="/case-studies/:id" element={<CaseStudyDetails />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/medical-review-board" element={<MedicalReviewBoard />} />
+            <Route path="/authors/:slug" element={<AuthorProfile />} />
+            <Route path="/symptom-checker" element={<SymptomChecker />} />
+            <Route path="/upload-report" element={<UploadReport />} />
+            <Route path="/report-result" element={<ReportResult />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
       </main>
       <Footer />
-      <AIChatBot />
+      {showChat && (
+        <Suspense fallback={null}>
+          <AIChatBot />
+        </Suspense>
+      )}
     </div>
   );
 }

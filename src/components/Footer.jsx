@@ -1,11 +1,12 @@
 import { FaFacebookF, FaInstagram, FaLinkedinIn, FaYoutube } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
-import nitLogo from '../assets/photo/NIT white.png';
+import nitLogo from '../assets/photo/NIT white.webp';
 
 
 const footerLinks = [
   { label: 'Home', to: '/' },
   { label: 'About', to: '/about' },
+  { label: 'Medical Review Board', to: '/medical-review-board' },
   { label: 'Our Therapies', to: '/diseases' },
   { label: 'Why Choose NIT', to: '/boosters' },
   { label: 'Pages', to: '/blog' },

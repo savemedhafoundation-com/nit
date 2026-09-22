@@ -5,7 +5,8 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  // PDF.js support files are copied verbatim from node_modules during prebuild.
+  globalIgnores(['dist', 'public/pdfjs', 'coverage']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [

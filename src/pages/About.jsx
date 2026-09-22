@@ -1,11 +1,12 @@
 import { Link } from "react-router-dom";
 import AnimatedDepthHero from "../components/AnimatedDepthHero";
 import EyeFollowWord from "../components/EyeFollowWord";
-import aboutImageOne from "../assets/photo/Rectangle 151.png";
-import aboutImageTwo from "../assets/photo/Rectangle 153.png";
-import aboutImageThree from "../assets/photo/Rectangle 162.png";
-import sectionBg from "../assets/photo/bg.png";
-import WhatNit from "../assets/photo/aboutNit.png";
+import SEO from "../components/SEO";
+import aboutImageOne from "../assets/photo/Rectangle 151.webp";
+import aboutImageTwo from "../assets/photo/Rectangle 153.webp";
+import aboutImageThree from "../assets/photo/Rectangle 162.webp";
+import sectionBg from "../assets/photo/bg.webp";
+import WhatNit from "../assets/photo/aboutNit.webp";
 
 const principles = [
   {
@@ -43,6 +44,11 @@ const achievements = [
 const About = () => {
   return (
     <div className="min-h-screen w-full overflow-x-hidden bg-[#f4fbe7] text-slate-900">
+      <SEO
+        title="About Natural Immunotherapy | NIT Care"
+        description="Learn about NIT Care's Natural Immunotherapy approach for cellular healing, detoxification and immune support."
+        canonical="/about"
+      />
       <div className="relative mx-auto max-w-full px-4 sm:px-6 lg:px-0">
         <AnimatedDepthHero variant="section" />
         <div
@@ -76,6 +82,7 @@ const About = () => {
                       alt="Natural Immunotherapy energy visualization"
                       className="h-[220px] w-full object-cover sm:h-[250px]"
                       loading="lazy"
+                      decoding="async"
                     />
                   </div>
                   <div className="overflow-hidden rounded-[22px] border border-white/70 bg-white shadow-[0_18px_36px_rgba(0,0,0,0.18)]">
@@ -84,6 +91,7 @@ const About = () => {
                       alt="Cellular regeneration illustration"
                       className="h-[220px] w-full object-cover sm:h-[250px]"
                       loading="lazy"
+                      decoding="async"
                     />
                   </div>
                 </div>
@@ -94,6 +102,7 @@ const About = () => {
                       alt="Technology guided healing"
                       className="h-[220px] w-full object-cover sm:h-[250px]"
                       loading="lazy"
+                      decoding="async"
                     />
                   </div>
                 </div>
@@ -169,6 +178,7 @@ const About = () => {
                     alt="Fresh nutrition for healthy healing"
                     className="h-[220px] w-full object-cover sm:h-full"
                     loading="lazy"
+                    decoding="async"
                   />
                 </div>
               </div>
@@ -316,6 +326,8 @@ const About = () => {
           alt=""
           aria-hidden="true"
           className="absolute inset-0 h-full w-full object-cover opacity-10"
+          loading="lazy"
+          decoding="async"
         />
         <div className="relative mx-auto max-w-[1180px] px-4 sm:px-6 lg:px-8">
           <div className="rounded-[28px] border border-white/10 bg-white/5 p-5 backdrop-blur-sm sm:rounded-[36px] sm:p-8 lg:p-12">

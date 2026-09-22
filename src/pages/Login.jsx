@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { loginPatient } from '../services/api';
+import SEO from '../components/SEO';
 
 const Login = () => {
   const navigate = useNavigate();
@@ -41,6 +42,11 @@ const Login = () => {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-primary-50 via-slate-50 to-accent-100 px-4">
+      <SEO
+        title="Patient Login | NIT Care"
+        description="Log in to the NIT Care patient portal to view your Natural Immunotherapy dashboard."
+        canonical="/login"
+      />
       <div className="w-full max-w-md rounded-3xl bg-white p-8 shadow-xl shadow-primary-100">
         <h1 className="text-2xl font-semibold text-slate-900">Patient Portal</h1>
         <p className="mt-2 text-sm text-slate-500">Log in to view your personalized dashboard.</p>

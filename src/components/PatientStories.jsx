@@ -133,6 +133,7 @@ const PatientStories = () => {
                   alt={story.title}
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                   loading="lazy"
+                  decoding="async"
                 />
                 <div className="absolute inset-0 bg-black/30 flex items-center justify-center transition-colors group-hover:bg-black/45">
                   <div className="w-12 h-12 bg-[#e02424] rounded-full flex items-center justify-center shadow-lg">

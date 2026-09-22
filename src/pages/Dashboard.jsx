@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getPatientProfile } from '../services/api';
+import SEO from '../components/SEO';
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -41,6 +42,11 @@ const Dashboard = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-primary-50 via-slate-50 to-accent-100 px-4 py-16">
+      <SEO
+        title="Patient Dashboard | NIT Care"
+        description="View your NIT Care patient dashboard, Natural Immunotherapy updates and care plan details."
+        canonical="/dashboard"
+      />
       <div className="mx-auto max-w-4xl rounded-3xl bg-white p-10 shadow-xl shadow-primary-100">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>

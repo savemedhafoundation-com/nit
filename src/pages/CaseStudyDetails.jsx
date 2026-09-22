@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api from '../utils/api';
+import SEO from '../components/SEO';
 
 const isActiveCaseStudy = item => {
   const status = String(item?.status || '')
@@ -27,6 +28,11 @@ const hasHtmlContent = value => stripHtml(value).length > 0;
 const hasTables = tables => Array.isArray(tables) && tables.length > 0;
 const hasGraphs = graphs => Array.isArray(graphs) && graphs.length > 0;
 const hasImages = images => Array.isArray(images) && images.length > 0;
+const truncateText = (value, maxLength) => {
+  if (!value) return '';
+  if (value.length <= maxLength) return value;
+  return `${value.slice(0, maxLength).trim()}...`;
+};
 const inlineImageTokenPattern = /\bimage\s*(\d+)\b/gi;
 
 const escapeHtmlAttribute = value =>
@@ -48,7 +54,7 @@ const renderInlineImageMarkup = (tokenIndex, image) => {
 
   return `
     <figure class="case-study-inline-image">
-      <img src="${safeUrl}" alt="${safeAlt}" loading="lazy" />
+      <img src="${safeUrl}" alt="${safeAlt}" loading="lazy" decoding="async" />
       ${caption ? `<figcaption>${safeCaption}</figcaption>` : ''}
     </figure>
   `;
@@ -272,6 +278,8 @@ const ImagesSection = ({ sectionId, images }) => {
                 className="h-full w-full object-cover"
                 src={image?.url}
                 alt={image?.altText || image?.caption || `Result image ${index + 1}`}
+                loading="lazy"
+                decoding="async"
               />
             </div>
             {(image?.caption || image?.altText) && (
@@ -337,6 +345,11 @@ const CaseStudyDetails = () => {
   }, [id]);
 
   const title = stripHtml(caseStudy?.title) || 'Case Study';
+  const seoTitle = title === 'Case Study' ? 'Patient Success Story | NIT Care' : `${truncateText(title, 65)} | NIT Care`;
+  const seoDescription =
+    truncateText(stripHtml(caseStudy?.abstract || caseStudy?.introduction || title), 155) ||
+    'Read patient success stories and Natural Immunotherapy case studies from NIT Care.';
+  const seoImage = caseStudy?.result?.images?.[0]?.url || caseStudy?.images?.[0]?.url || '';
   const createdDate = formatDate(caseStudy?.createdAt);
   const shareUrl = useMemo(() => {
     if (typeof window !== 'undefined') return window.location.href;
@@ -481,6 +494,12 @@ const CaseStudyDetails = () => {
 
   return (
     <section className="bg-[#f3f1ec] text-slate-900">
+      <SEO
+        title={seoTitle}
+        description={seoDescription}
+        canonical={id ? `/case-studies/${id}` : '/case-studies'}
+        image={seoImage}
+      />
       <style>{`
         .case-study-rich {
           overflow-wrap: break-word;

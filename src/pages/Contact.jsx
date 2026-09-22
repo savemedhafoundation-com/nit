@@ -1,6 +1,7 @@
 import { useState } from "react";
 import emailjs from "@emailjs/browser";
 import BoostersParticles from "../components/BoostersParticles";
+import SEO from "../components/SEO";
 
 const Contact = () => {
   const [status, setStatus] = useState("");
@@ -48,6 +49,11 @@ const Contact = () => {
 
   return (
     <section id="contact" className="bg-slate-900">
+      <SEO
+        title="Contact NIT Care | Natural Immunotherapy Consultation"
+        description="Contact NIT Care for Natural Immunotherapy guidance, discovery consultations and support."
+        canonical="/contact"
+      />
             <BoostersParticles name={"WE ARE A CLICK AWAY"} />
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:px-8">
         {/* ----- Left Side Info ----- */}

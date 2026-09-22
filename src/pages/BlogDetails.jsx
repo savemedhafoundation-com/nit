@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { FaFacebookF, FaLinkedinIn, FaWhatsapp } from 'react-icons/fa';
 import { FaXTwitter } from 'react-icons/fa6';
@@ -6,9 +6,67 @@ import { FiCopy } from 'react-icons/fi';
 import { MdEmail } from 'react-icons/md';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import heroImageOne from '../assets/photo/recovery.png';
+import heroImageOne from '../assets/photo/recovery.webp';
 import api from '../utils/api';
 import { IoClose } from "react-icons/io5";
+import SEO from '../components/SEO';
+import { MEDICAL_ORGANIZATION_ID, normalizeUrl } from '../utils/seo';
+import { profilePath, resolveAuthorProfile, resolveReviewerProfile } from '../data/experts';
+
+const RELATED_TREATMENTS = [
+  {
+    label: 'Cancer Support',
+    to: '/diseases#oncology',
+    description: 'Immune and detox support for oncology care.',
+    keywords: ['cancer', 'tumor', 'oncology', 'leukemia', 'thalassemia', 'chemotherapy'],
+  },
+  {
+    label: 'Kidney & Renal Support',
+    to: '/diseases#nephrology',
+    description: 'Natural Immunotherapy support for kidney stress and detox load.',
+    keywords: ['kidney', 'renal', 'dialysis', 'creatinine', 'urinary', 'nephrology'],
+  },
+  {
+    label: 'Immune Reset Programs',
+    to: '/diseases#immune-reset',
+    description: 'Programs for chronic inflammation, fatigue and immune imbalance.',
+    keywords: ['immune', 'immunity', 'autoimmune', 'fatigue', 'inflammation', 'long covid'],
+  },
+  {
+    label: 'Heart & Circulation Support',
+    to: '/diseases#interventional-cardiology',
+    description: 'Cardio-protective care focused on vascular and metabolic resilience.',
+    keywords: ['heart', 'cardiac', 'hypertension', 'blood pressure', 'stroke', 'circulation'],
+  },
+  {
+    label: 'Neurology Support',
+    to: '/diseases#neurology',
+    description: 'Neuro-immune pathways for brain, nerve and recovery support.',
+    keywords: ['nerve', 'brain', 'neurology', 'parkinson', 'epilepsy', 'migraine', 'sleep'],
+  },
+  {
+    label: 'Booster Systems',
+    to: '/boosters',
+    description: 'Practitioner-guided booster stacks for detox, immunity and cellular repair.',
+    keywords: ['booster', 'detox', 'cellular', 'micronutrient', 'mitochondria', 'lymph'],
+  },
+];
+
+const isActiveCaseStudy = item => {
+  const status = String(item?.status || '')
+    .trim()
+    .toLowerCase();
+  return status === 'active' || status === 'published';
+};
+
+const profileToSchema = profile => ({
+  '@type': profile.schemaType || 'Person',
+  '@id': `${normalizeUrl(profilePath(profile.slug))}#profile`,
+  name: profile.name,
+  url: normalizeUrl(profilePath(profile.slug)),
+  description: profile.bio,
+  ...(profile.schemaType === 'Person' ? { jobTitle: profile.title } : {}),
+});
 
 const BlogDetails = () => {
   const { id } = useParams();
@@ -19,6 +77,7 @@ const BlogDetails = () => {
   const [liked, setLiked] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [relatedPosts, setRelatedPosts] = useState([]);
+  const [relatedCaseStudies, setRelatedCaseStudies] = useState([]);
 
   console.log("post",post);
   useEffect(() => {
@@ -32,7 +91,7 @@ const BlogDetails = () => {
           setPost(data);
           setStatus({ loading: false, error: '' });
         }
-      } catch (error) {
+      } catch {
         if (isMounted) {
           setPost(null);
           setStatus({ loading: false, error: 'Unable to load this blog right now.' });
@@ -63,7 +122,19 @@ const BlogDetails = () => {
     });
   };
 
-  const stripHtml = value => (value ? value.replace(/<(.|\n)*?>/g, ' ').trim() : '');
+  const stripHtml = value =>
+    value
+      ? value
+          .replace(/<(.|\n)*?>/g, ' ')
+          .replace(/&nbsp;/gi, ' ')
+          .replace(/&amp;/gi, '&')
+          .replace(/&lt;/gi, '<')
+          .replace(/&gt;/gi, '>')
+          .replace(/&quot;/gi, '"')
+          .replace(/&#39;/gi, "'")
+          .replace(/\s+/g, ' ')
+          .trim()
+      : '';
 
   const truncateText = (value, maxLength) => {
     if (!value) return '';
@@ -77,6 +148,11 @@ const BlogDetails = () => {
     const words = text.split(/\s+/).filter(Boolean).length;
     const minutes = Math.max(1, Math.ceil(words / 200));
     return `${minutes} min read`;
+  };
+
+  const scoreTextMatch = (source, keywords = []) => {
+    const text = String(source || '').toLowerCase();
+    return keywords.reduce((score, keyword) => (text.includes(keyword) ? score + 1 : score), 0);
   };
 
   const keyPoints = Array.isArray(post?.keyPoints)
@@ -128,7 +204,7 @@ const BlogDetails = () => {
       flushGroup();
 
       return output.innerHTML || value;
-    } catch (error) {
+    } catch {
       return value;
     }
   };
@@ -162,6 +238,8 @@ const BlogDetails = () => {
                   className="absolute left-1/2 top-0 h-20 w-20 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-white object-cover shadow-lg"
                   src={post.adminStatement.photoUrl}
                   alt={post.adminStatement.name || 'Admin'}
+                  loading="lazy"
+                  decoding="async"
                 />
               )}
               <div className="space-y-3 text-sm text-slate-700">
@@ -202,7 +280,13 @@ const BlogDetails = () => {
         if (!blogImageUrl) return null;
         return (
           <div key={`image-${index}`} className="my-6 overflow-hidden rounded-2xl">
-            <img className="h-full w-full object-cover" src={blogImageUrl} alt="Blog" />
+            <img
+              className="h-full w-full object-cover"
+              src={blogImageUrl}
+              alt="Blog"
+              loading="lazy"
+              decoding="async"
+            />
           </div>
         );
       }
@@ -210,7 +294,13 @@ const BlogDetails = () => {
         if (!blogImage2Url) return null;
         return (
           <div key={`image-${index}`} className="my-6 overflow-hidden rounded-2xl">
-            <img className="h-full w-full object-cover" src={blogImage2Url} alt="Blog" />
+            <img
+              className="h-full w-full object-cover"
+              src={blogImage2Url}
+              alt="Blog"
+              loading="lazy"
+              decoding="async"
+            />
           </div>
         );
       }
@@ -243,7 +333,7 @@ const BlogDetails = () => {
       setPost(prev => (prev ? { ...prev, likesCount: data.likesCount } : prev));
       setLiked(true);
       localStorage.setItem(`liked-blog-${post._id}`, 'true');
-    } catch (error) {
+    } catch {
       setStatus(prev => ({ ...prev, error: 'Unable to update likes right now.' }));
     }
   };
@@ -307,7 +397,7 @@ const BlogDetails = () => {
       try {
         await navigator.clipboard.writeText(shareUrl);
         toast.success('Link copied.');
-      } catch (error) {
+      } catch {
         toast.error('Unable to copy the link.');
       }
     } else if (links[platform]) {
@@ -317,7 +407,7 @@ const BlogDetails = () => {
     try {
       const { data } = await api.post(`/blogs/${post._id}/share`);
       setPost(prev => (prev ? { ...prev, sharesCount: data.sharesCount } : prev));
-    } catch (error) {
+    } catch {
       setStatus(prev => ({ ...prev, error: 'Unable to update shares right now.' }));
     }
   };
@@ -329,7 +419,7 @@ const BlogDetails = () => {
   }, [post?._id]);
 
   useEffect(() => {
-    if (!post?.category || !post?._id) {
+    if (!post?._id) {
       setRelatedPosts([]);
       return;
     }
@@ -340,14 +430,18 @@ const BlogDetails = () => {
       try {
         const { data } = await api.get('/blogs?limit=12');
         const items = Array.isArray(data?.data) ? data.data : [];
-        const filtered = items
-          .filter(item => item?._id && item._id !== post._id)
-          .filter(item => (item?.category || '').toLowerCase() === post.category.toLowerCase())
-          .slice(0, 3);
+        const otherPosts = items.filter(item => item?._id && item._id !== post._id);
+        const category = String(post?.category || '').toLowerCase();
+        const filtered = (
+          category
+            ? otherPosts.filter(item => String(item?.category || '').toLowerCase() === category)
+            : []
+        );
+        const selected = (filtered.length ? filtered : otherPosts).slice(0, 3);
         if (isMounted) {
-          setRelatedPosts(filtered);
+          setRelatedPosts(selected);
         }
-      } catch (error) {
+      } catch {
         if (isMounted) {
           setRelatedPosts([]);
         }
@@ -361,8 +455,147 @@ const BlogDetails = () => {
     };
   }, [post?._id, post?.category]);
 
+  useEffect(() => {
+    if (!post?._id) {
+      setRelatedCaseStudies([]);
+      return;
+    }
+
+    let isMounted = true;
+
+    const loadRelatedCaseStudies = async () => {
+      try {
+        const { data } = await api.get('/case-studies', { params: { limit: 12 } });
+        const items = Array.isArray(data?.data) ? data.data : [];
+        const blogContext = stripHtml(
+          `${post?.title || ''} ${post?.category || ''} ${post?.description || ''}`
+        ).toLowerCase();
+
+        const activeItems = items.filter(isActiveCaseStudy);
+        const scoredItems = activeItems
+          .map(item => {
+            const title = stripHtml(item?.title);
+            const summary = stripHtml(item?.abstract || item?.introduction || item?.discussion);
+            const caseContext = `${title} ${summary}`.toLowerCase();
+            const score = blogContext
+              .split(/\s+/)
+              .filter(token => token.length > 4)
+              .slice(0, 24)
+              .reduce((total, token) => (caseContext.includes(token) ? total + 1 : total), 0);
+
+            return {
+              id: item?._id,
+              title: title || 'Patient Success Story',
+              excerpt: truncateText(summary, 96),
+              score,
+            };
+          })
+          .filter(item => item.id);
+
+        const matchedItems = scoredItems.filter(item => item.score > 0);
+        const selected = (matchedItems.length ? matchedItems : scoredItems).slice(0, 3);
+
+        if (isMounted) {
+          setRelatedCaseStudies(selected);
+        }
+      } catch {
+        if (isMounted) {
+          setRelatedCaseStudies([]);
+        }
+      }
+    };
+
+    loadRelatedCaseStudies();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [post?._id, post?.title, post?.category, post?.description]);
+
+  const seoTitle = post?.title
+    ? `${truncateText(stripHtml(post.title), 65)} | NIT Care`
+    : 'Health Blog | NIT Care';
+  const seoDescription =
+    truncateText(stripHtml(post?.description), 155) ||
+    'Read healthcare, immunity and Natural Immunotherapy insights from NIT Care.';
+  const seoImage = post?.imageUrl || heroImageOne;
+  const canonicalPath = id ? `/blog/${id}` : '/blog';
+  const canonicalUrl = normalizeUrl(canonicalPath);
+  const authorProfile = useMemo(
+    () => resolveAuthorProfile(post?.writtenBy),
+    [post?.writtenBy]
+  );
+  const reviewerProfile = useMemo(
+    () => resolveReviewerProfile(post?.reviewedBy),
+    [post?.reviewedBy]
+  );
+  const relatedTreatments = useMemo(() => {
+    const context = stripHtml(`${post?.title || ''} ${post?.category || ''} ${post?.description || ''}`);
+    const matched = RELATED_TREATMENTS
+      .map(treatment => ({
+        ...treatment,
+        score: scoreTextMatch(context, treatment.keywords),
+      }))
+      .filter(treatment => treatment.score > 0)
+      .sort((a, b) => b.score - a.score);
+
+    return (matched.length ? matched : RELATED_TREATMENTS).slice(0, 3);
+  }, [post?.title, post?.category, post?.description]);
+  const faqSchemaItems = Array.isArray(post?.faqs)
+    ? post.faqs
+        .map(faq => ({
+          question: stripHtml(faq?.question),
+          answer: stripHtml(faq?.answer),
+        }))
+        .filter(faq => faq.question && faq.answer)
+    : [];
+  const articleSchema = post && !status.error
+    ? {
+        '@type': 'Article',
+        '@id': `${canonicalUrl}#article`,
+        mainEntityOfPage: {
+          '@type': 'WebPage',
+          '@id': canonicalUrl,
+        },
+        headline: stripHtml(post.title) || 'Health Blog',
+        description: seoDescription,
+        image: [normalizeUrl(seoImage)],
+        datePublished: post.createdAt,
+        dateModified: post.updatedAt || post.createdAt,
+        author: profileToSchema(authorProfile),
+        reviewedBy: profileToSchema(reviewerProfile),
+        publisher: {
+          '@id': MEDICAL_ORGANIZATION_ID,
+        },
+        articleSection: post.category,
+        keywords: Array.isArray(post.tags) ? post.tags : undefined,
+      }
+    : null;
+  const faqSchema = faqSchemaItems.length
+    ? {
+        '@type': 'FAQPage',
+        '@id': `${canonicalUrl}#faq`,
+        mainEntity: faqSchemaItems.map(faq => ({
+          '@type': 'Question',
+          name: faq.question,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: faq.answer,
+          },
+        })),
+      }
+    : null;
+
   return (
     <section className="bg-[#f3f1ec] text-slate-900" style={{ fontFamily: '"Source Sans 3", sans-serif' }}>
+      <SEO
+        title={seoTitle}
+        description={seoDescription}
+        canonical={canonicalPath}
+        image={seoImage}
+        type="article"
+        schema={[articleSchema, faqSchema]}
+      />
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Source+Sans+3:wght@400;500;600&display=swap');
 
@@ -443,6 +676,8 @@ const BlogDetails = () => {
                   className="h-full w-full object-cover lg:object-contain"
                   src={post?.imageUrl || heroImageOne}
                   alt={post?.title || 'Blog'}
+                  fetchPriority="high"
+                  decoding="async"
                 />
               )}
               <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/20 to-transparent" />
@@ -466,10 +701,38 @@ const BlogDetails = () => {
               >
                 {post?.title || 'Blog'}
               </h1>
-              <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-slate-500">
-                <span>By {post?.writtenBy || 'NIT'}</span>
-                <span className="text-slate-300">|</span>
-                <span>{readTime(post?.description)}</span>
+              <div className="mt-4 grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm sm:grid-cols-2">
+                <Link
+                  to={profilePath(authorProfile.slug)}
+                  className="rounded-xl bg-white p-3 transition hover:text-[#0d7120]"
+                >
+                  <span className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">
+                    Written By
+                  </span>
+                  <span className="mt-1 block font-semibold text-slate-900">
+                    {post?.writtenBy || authorProfile.name}
+                  </span>
+                  <span className="mt-1 block text-xs text-slate-500">{authorProfile.title}</span>
+                </Link>
+                <Link
+                  to={profilePath(reviewerProfile.slug)}
+                  className="rounded-xl bg-white p-3 transition hover:text-[#0d7120]"
+                >
+                  <span className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">
+                    Reviewed By
+                  </span>
+                  <span className="mt-1 block font-semibold text-slate-900">
+                    {post?.reviewedBy || reviewerProfile.name}
+                  </span>
+                  <span className="mt-1 block text-xs text-slate-500">{reviewerProfile.title}</span>
+                </Link>
+                <div className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.18em] text-slate-500 sm:col-span-2">
+                  <span>{readTime(post?.description)}</span>
+                  <span className="text-slate-300">|</span>
+                  <Link to="/medical-review-board" className="hover:text-[#0d7120]">
+                    Review Policy
+                  </Link>
+                </div>
               </div>
               {!status.loading && !status.error && (
                 <>
@@ -612,35 +875,37 @@ const BlogDetails = () => {
                 className="text-lg font-semibold text-slate-900"
                 style={{ fontFamily: '"Playfair Display", serif' }}
               >
-                Continue the journey
+                Continue Your Care Journey
               </h3>
               <p className="mt-3 text-sm text-slate-600">
-                Discover more field stories and meet the people protecting biodiversity on the ground.
+                Move from this article into treatment guidance, patient outcomes, or a consultation request.
               </p>
               <div className="mt-5 flex flex-wrap gap-3">
                 <Link
                   className="rounded-full bg-gradient-to-r from-[#0d7120] via-[#4fae3c] to-[#9be15d] px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-white shadow-md"
-
                   to="/blog"
                 >
-                  Back to blog
+                  All Blogs
                 </Link>
-                <button className="rounded-full border border-slate-300 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-slate-700">
-                  Share
-                </button>
+                <Link
+                  className="rounded-full border border-slate-300 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-slate-700"
+                  to="/contact"
+                >
+                  Contact Care Team
+                </Link>
               </div>
             </div>
 
-            {relatedPosts.length > 0 && (
-              <div className="rounded-2xl bg-white p-6 shadow-sm">
-                <h3
-                  className="text-lg font-semibold text-slate-900"
-                  style={{ fontFamily: '"Playfair Display", serif' }}
-                >
-                  Related blogs
-                </h3>
-                <div className="mt-4 space-y-4">
-                  {relatedPosts.map(item => (
+            <div className="rounded-2xl bg-white p-6 shadow-sm">
+              <h3
+                className="text-lg font-semibold text-slate-900"
+                style={{ fontFamily: '"Playfair Display", serif' }}
+              >
+                Related Blogs
+              </h3>
+              <div className="mt-4 space-y-4">
+                {relatedPosts.length > 0 ? (
+                  relatedPosts.map(item => (
                     <Link
                       key={item._id}
                       to={`/blog/${item._id}`}
@@ -650,6 +915,8 @@ const BlogDetails = () => {
                         className="h-16 w-16 rounded-lg object-cover"
                         src={item.imageUrl}
                         alt={item.title || 'Related blog'}
+                        loading="lazy"
+                        decoding="async"
                       />
                       <div>
                         <p className="text-xs uppercase tracking-[0.2em] text-slate-400">
@@ -660,10 +927,70 @@ const BlogDetails = () => {
                         </p>
                       </div>
                     </Link>
-                  ))}
-                </div>
+                  ))
+                ) : (
+                  <Link
+                    to="/blog"
+                    className="block rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-700 transition hover:border-[#0d7120] hover:text-[#0d7120]"
+                  >
+                    Browse all healthcare and Natural Immunotherapy blogs
+                  </Link>
+                )}
               </div>
-            )}
+            </div>
+
+            <div className="rounded-2xl bg-white p-6 shadow-sm">
+              <h3
+                className="text-lg font-semibold text-slate-900"
+                style={{ fontFamily: '"Playfair Display", serif' }}
+              >
+                Related Treatments
+              </h3>
+              <div className="mt-4 space-y-3">
+                {relatedTreatments.map(treatment => (
+                  <Link
+                    key={treatment.to}
+                    to={treatment.to}
+                    className="block rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-[#0d7120]"
+                  >
+                    <p className="text-sm font-semibold text-slate-900">{treatment.label}</p>
+                    <p className="mt-1 text-xs leading-5 text-slate-600">{treatment.description}</p>
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-white p-6 shadow-sm">
+              <h3
+                className="text-lg font-semibold text-slate-900"
+                style={{ fontFamily: '"Playfair Display", serif' }}
+              >
+                Related Case Studies
+              </h3>
+              <div className="mt-4 space-y-3">
+                {relatedCaseStudies.length > 0 ? (
+                  relatedCaseStudies.map(caseStudy => (
+                    <Link
+                      key={caseStudy.id}
+                      to={`/case-studies/${caseStudy.id}`}
+                      className="block rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-[#0d7120]"
+                    >
+                      <p className="text-sm font-semibold text-slate-900">{caseStudy.title}</p>
+                      {caseStudy.excerpt && (
+                        <p className="mt-1 text-xs leading-5 text-slate-600">{caseStudy.excerpt}</p>
+                      )}
+                    </Link>
+                  ))
+                ) : (
+                  <Link
+                    to="/case-studies"
+                    className="block rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold text-slate-700 transition hover:border-[#0d7120] hover:text-[#0d7120]"
+                  >
+                    View patient success stories and recovery case studies
+                  </Link>
+                )}
+              </div>
+            </div>
           </aside>
         </div>
       </div>

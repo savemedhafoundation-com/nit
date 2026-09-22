@@ -1,8 +1,8 @@
-import { motion } from "framer-motion";
+import { motion as Motion } from "framer-motion";
 
-const cellularImg = new URL("../assets/photo/1._Cellular Intelligence.png", import.meta.url).href;
-const micronutrientImg = new URL("../assets/photo/2._Micronutrient Therapy.png", import.meta.url).href;
-const detoxImg = new URL("../assets/photo/3._Toxin Detoxification.png", import.meta.url).href;
+const cellularImg = new URL("../assets/photo/1._Cellular Intelligence.webp", import.meta.url).href;
+const micronutrientImg = new URL("../assets/photo/2._Micronutrient Therapy.webp", import.meta.url).href;
+const detoxImg = new URL("../assets/photo/3._Toxin Detoxification.webp", import.meta.url).href;
 
 export default function ThreePillars() {
   const pillars = [
@@ -32,7 +32,7 @@ export default function ThreePillars() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-10 w-full max-w-[1180px] mx-auto px-6">
         {pillars.map((pillar) => (
-          <motion.div
+          <Motion.div
             key={pillar.title}
             whileHover={{ scale: 1.03 }}
             transition={{ duration: 0.4 }}
@@ -49,6 +49,7 @@ export default function ThreePillars() {
                   alt={pillar.title}
                   className="object-cover w-full h-full transition-transform duration-700 group-hover:scale-110"
                   loading="lazy"
+                  decoding="async"
                 />
               </div>
 
@@ -63,7 +64,7 @@ export default function ThreePillars() {
                 <p className="text-gray-600 text-sm">{pillar.desc}</p>
               </div>
             </div>
-          </motion.div>
+          </Motion.div>
         ))}
       </div>
     </section>

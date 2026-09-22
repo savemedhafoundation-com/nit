@@ -22,7 +22,12 @@
 .depth-background {
   position: absolute;
   inset: 0;
-  background: url("/public/dna-bg.jpeg") center / cover no-repeat;
+  background:
+    image-set(
+      url("/dna-bg.avif") type("image/avif"),
+      url("/dna-bg.webp") type("image/webp")
+    )
+    center / cover no-repeat;
   filter: brightness(0.75) contrast(1.05);
   transform: scale(1.05);
   border-radius: inherit;

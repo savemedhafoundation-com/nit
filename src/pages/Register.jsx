@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { registerPatient } from '../services/api';
+import SEO from '../components/SEO';
 
 const Register = () => {
   const navigate = useNavigate();
@@ -68,6 +69,11 @@ const Register = () => {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-r from-[#0a7020] via-[#0c881f] to-[#064d14] px-4">
+      <SEO
+        title="Create Patient Account | NIT Care"
+        description="Create a NIT Care patient account for Natural Immunotherapy dashboard access."
+        canonical="/register"
+      />
       <div className="w-full max-w-lg rounded-3xl bg-white p-8 shadow-xl shadow-primary-100">
         <h1 className="text-2xl font-semibold text-slate-900">Create a Patient Account</h1>
         <p className="mt-2 text-sm text-slate-500">Register to access your personalized immunotherapy dashboard.</p>

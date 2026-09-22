@@ -2,31 +2,23 @@ import React, { useState, useEffect, useRef } from "react";
 import Typed from "typed.js";
 import { Link } from "react-router-dom";
 import ThreePillars from "../components/ThreePillars";
-import PatientStories from "../components/PatientStories";
-import SymptomChecker from "./SymptomChecker";
-import heroImage from "../assets/photo/13.png";
-import whentoseek from "../assets/photo/WhenToSeek.png";
-import heroBackground from "../assets/photo/Rectangle 154.png";
-import ethicalguide from "../assets/photo/ethicalGuidance.png";
-import HerBackgroundVideo from "../../public/4.mp4";
-import missionImage from "../assets/photo/Rectangle 153.png";
-import beliefSecondaryImage from "../assets/photo/Rectangle 151.png";
-import boosterImage from "../assets/photo/Rectangle 162.png";
-import chairmanMessageImage from "../assets/photo/chairman-message.png";
-import sectionVideo from "../assets/photo/demo.mp4";
-import sectionBg from "../assets/photo/bg.png";
+import SEO from "../components/SEO";
+import whentoseek from "../assets/photo/WhenToSeek.webp";
+import whentoseekAvif from "../assets/photo/WhenToSeek.avif";
+import ethicalguide from "../assets/photo/ethicalGuidance.webp";
+import heroLcpImage from "../assets/photo/hero-lcp.webp";
+import heroLcpImageAvif from "../assets/photo/hero-lcp.avif";
+import beliefSecondaryImage from "../assets/photo/Rectangle 151.webp";
+import boosterImage from "../assets/photo/Rectangle 162.webp";
+import chairmanMessageImage from "../assets/photo/chairman-message.webp";
+import sectionBg from "../assets/photo/bg.webp";
+import sectionBgAvif from "../assets/photo/bg.avif";
 import HowNITWorks from "../components/HowNITWorks";
-import NITicon from "../assets/photo/NIT ICON.png";
-import nitSolution from "../assets/photo/Natural_Supplement.mp4";
+import NITicon from "../assets/photo/NIT ICON.webp";
 import Footer from "../components/Footer";
-import asknit from "../assets/photo/asknit.png";
+import asknit from "../assets/photo/asknit.webp";
+import asknitAvif from "../assets/photo/asknit.avif";
 import { RiChatAiLine } from "react-icons/ri";
-
-const therapyTabs = [
-  { label: "NATURAL CURE" },
-  { label: "NON CHEMICAL THERAPY" },
-  { label: "FOOD BASED HEALING" },
-];
 
 const timedHeroTexts = [
   {
@@ -73,27 +65,28 @@ const timedHeroTexts = [
 const cateringMarqueeText =
   "Thank You NIT • Grateful for My Recovery • Life Saved • Forever Thankful •You Gave Me Hope • Thank You for Healing Me • Blessed & Grateful • Recovered & Thankful • New Life • Endless Gratitude";
 
+const imageSet = (avif, webp) =>
+  `image-set(url("${avif}") type("image/avif"), url("${webp}") type("image/webp"))`;
+
 const Home = () => {
-  const [activeTherapyTab, setActiveTherapyTab] = useState(
-    therapyTabs[0].label,
-  );
-  const [currentHeroText, setCurrentHeroText] = useState(
-    timedHeroTexts[0].text,
-  );
+  const currentHeroText = timedHeroTexts[0].text;
   const [showHeroPanel, setShowHeroPanel] = useState(true);
-  const heroVideoRef = useRef(null);
   const heroTypedRef = useRef(null);
   const heroTypedInstanceRef = useRef(null);
   const heroCompactTypedRef = useRef(null);
   const heroCompactTypedInstanceRef = useRef(null);
   const heroPanelTimerRef = useRef(null);
-  const heroVideoTimeRef = useRef(0);
   const videoRef = useRef(null);
   const mobileVideoRef = useRef(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMobilePlaying, setIsMobilePlaying] = useState(false);
   const [isMobileProblemsTextExpanded, setIsMobileProblemsTextExpanded] =
     useState(false);
+  const [showVideo, setShowVideo] = useState(false);
+  const [videoSources, setVideoSources] = useState({
+    section: "",
+    nitSolution: "",
+  });
 
   const handlePlay = () => {
     videoRef.current.play();
@@ -109,54 +102,28 @@ const Home = () => {
   };
 
   useEffect(() => {
-    const videoEl = heroVideoRef.current;
-    if (!videoEl) {
-      return;
-    }
+    let isMounted = true;
 
-    const getTextForTime = (time) => {
-      let nextText = timedHeroTexts[0].text;
-      for (let i = 0; i < timedHeroTexts.length; i += 1) {
-        if (time >= timedHeroTexts[i].time) {
-          nextText = timedHeroTexts[i].text;
-        } else {
-          break;
-        }
+    const timer = window.setTimeout(async () => {
+      const [sectionVideoModule, nitSolutionModule] = await Promise.all([
+        import("../assets/photo/demo.mp4"),
+        import("../assets/photo/Natural_Supplement.mp4"),
+      ]);
+
+      if (!isMounted) {
+        return;
       }
 
-      return nextText;
-    };
+      setVideoSources({
+        section: sectionVideoModule.default,
+        nitSolution: nitSolutionModule.default,
+      });
+      setShowVideo(true);
+    }, 3000);
 
-    const handleTimeUpdate = () => {
-      const time = videoEl.currentTime;
-      const nextText = getTextForTime(time);
-      if (time < heroVideoTimeRef.current) {
-        setShowHeroPanel(true);
-        if (heroPanelTimerRef.current) {
-          clearTimeout(heroPanelTimerRef.current);
-        }
-        heroPanelTimerRef.current = setTimeout(() => {
-          setShowHeroPanel(false);
-        }, 7000);
-      }
-      heroVideoTimeRef.current = time;
-      setCurrentHeroText((prevText) =>
-        prevText === nextText ? prevText : nextText,
-      );
-    };
-
-    videoEl.addEventListener("timeupdate", handleTimeUpdate);
-    videoEl.addEventListener("loadedmetadata", handleTimeUpdate);
-    videoEl.addEventListener("seeked", handleTimeUpdate);
-    videoEl.addEventListener("playing", handleTimeUpdate);
     return () => {
-      if (heroPanelTimerRef.current) {
-        clearTimeout(heroPanelTimerRef.current);
-      }
-      videoEl.removeEventListener("timeupdate", handleTimeUpdate);
-      videoEl.removeEventListener("loadedmetadata", handleTimeUpdate);
-      videoEl.removeEventListener("seeked", handleTimeUpdate);
-      videoEl.removeEventListener("playing", handleTimeUpdate);
+      isMounted = false;
+      window.clearTimeout(timer);
     };
   }, []);
 
@@ -212,6 +179,12 @@ const Home = () => {
 
   return (
     <div className="min-h-[100px] w-full bg-[#f4fbe7] absolute">
+      <SEO
+        title="Natural Immunotherapy Treatment | NIT Care"
+        description="Natural Immunotherapy treatments for cancer, kidney disease and chronic conditions."
+        canonical="/"
+        image={heroLcpImage}
+      />
       <style>
         {`
           @keyframes homeMarqueeLeft {
@@ -256,15 +229,19 @@ const Home = () => {
           alt="Leafy green backdrop"
           className="absolute inset-0 h-full w-full object-cover opacity-60 mix-blend-soft-light"
         /> */}
-        <video
-          ref={heroVideoRef}
-          className="absolute inset-0 min-h-[100vh] w-full object-cover"
-          src={HerBackgroundVideo}
-          autoPlay
-          muted
-          loop
-          playsInline
-        />
+        <picture className="absolute inset-0 block min-h-[100vh] w-full">
+          <source srcSet={heroLcpImageAvif} type="image/avif" />
+          <img
+            className="h-full min-h-[100vh] w-full object-cover"
+            src={heroLcpImage}
+            alt=""
+            aria-hidden="true"
+            width="1920"
+            height="461"
+            fetchPriority="high"
+            decoding="async"
+          />
+        </picture>
 
         {/* Content Container */}
         <div
@@ -414,16 +391,28 @@ lg:flex-row lg:items-center lg:justify-between lg:px-8`}
                   <span className="h-1 w-7 rounded-full bg-[#0f8f28]" />
                   <span className="h-1 w-5 rounded-full bg-[#0f8f28]" />
                 </div>
-                <video
-                  className="h-full w-full object-cover"
-                  autoPlay
-                  muted
-                  loop
-                  playsInline
-                  poster="/src/assets/photo/Rectangle 151.png"
-                >
-                  <source src={sectionVideo} type="video/mp4" />
-                </video>
+                {showVideo && videoSources.section ? (
+                  <video
+                    className="h-full w-full object-cover"
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                    preload="none"
+                    poster={beliefSecondaryImage}
+                  >
+                    <source src={videoSources.section} type="video/mp4" />
+                  </video>
+                ) : (
+                  <img
+                    src={beliefSecondaryImage}
+                    alt=""
+                    aria-hidden="true"
+                    className="h-full w-full object-cover"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                )}
               </div>
             </div>
 
@@ -598,6 +587,7 @@ lg:flex-row lg:items-center lg:justify-between lg:px-8`}
                     alt="Chairman portrait"
                     className="relative h-[360px] w-full rounded-3xl border-none border-[#7cae71]/60 object-contain object-top lg:h-[400px]"
                     loading="lazy"
+                    decoding="async"
                   />
                 </div>
               </div>
@@ -814,6 +804,7 @@ lg:flex-row lg:items-center lg:justify-between lg:px-8`}
                     alt="Guided natural healing"
                     className="h-full w-full object-cover"
                     loading="lazy"
+                    decoding="async"
                   />
                 </div>
                 <div className="absolute -bottom-14 left-6 w-[220px] overflow-hidden rounded-[28px] border-4 border-[#f2ffdb] shadow-[0_18px_32px_rgba(17,109,36,0.25)]">
@@ -822,6 +813,7 @@ lg:flex-row lg:items-center lg:justify-between lg:px-8`}
                     alt="Immune system support"
                     className="h-full w-full object-cover"
                     loading="lazy"
+                    decoding="async"
                   />
                 </div>
               </div>
@@ -846,16 +838,27 @@ lg:flex-row lg:items-center lg:justify-between lg:px-8`}
               <div className="mt-4 pt-10 pr-5 rounded-[20px] bg-gradient-to-b from-[#1b7a16] to-[#54E040] p-3 -translate-x-9 shadow-[0_18px_36px_rgba(7,71,21,0.25)]">
                 <div className="overflow-hidden rounded-[22px] bg-white translate-x-4">
                   <div className="relative ">
-                    <video
-                      ref={mobileVideoRef}
-                      src={nitSolution}
-                      controls={isMobilePlaying}
-                      playsInline
-                      className="h-[190px] w-full object-cover"
-                      poster={beliefSecondaryImage}
-                    />
+                    {showVideo && videoSources.nitSolution ? (
+                      <video
+                        ref={mobileVideoRef}
+                        src={videoSources.nitSolution}
+                        controls={isMobilePlaying}
+                        playsInline
+                        preload="none"
+                        className="h-[190px] w-full object-cover"
+                        poster={beliefSecondaryImage}
+                      />
+                    ) : (
+                      <img
+                        src={beliefSecondaryImage}
+                        alt="Natural Immunotherapy overview video"
+                        className="h-[190px] w-full object-cover"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    )}
 
-                    {!isMobilePlaying && (
+                    {showVideo && videoSources.nitSolution && !isMobilePlaying && (
                       <button
                         onClick={handleMobilePlay}
                         aria-label="Play video"
@@ -972,17 +975,28 @@ lg:flex-row lg:items-center lg:justify-between lg:px-8`}
                 <div className="absolute top-[20px] right-[50px] overflow-hidden rounded-[110px] bg-white shadow-[0_22px_50px_rgba(0,0,0,0.18)]">
                   <div className="relative flex h-[600px] w-[800px] items-center justify-center">
                     {/* Video */}
-                    <video
-                      ref={videoRef}
-                      src={nitSolution}
-                      controls={isPlaying}
-                      playsInline
-                      className="h-[600px] w-[800px] object-fill"
-                      poster={beliefSecondaryImage}
-                    />
+                    {showVideo && videoSources.nitSolution ? (
+                      <video
+                        ref={videoRef}
+                        src={videoSources.nitSolution}
+                        controls={isPlaying}
+                        playsInline
+                        preload="none"
+                        className="h-[600px] w-[800px] object-fill"
+                        poster={beliefSecondaryImage}
+                      />
+                    ) : (
+                      <img
+                        src={beliefSecondaryImage}
+                        alt="Natural Immunotherapy overview video"
+                        className="h-[600px] w-[800px] object-fill"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    )}
 
                     {/* Custom Play Button */}
-                    {!isPlaying && (
+                    {showVideo && videoSources.nitSolution && !isPlaying && (
                       <button
                         onClick={handlePlay}
                         aria-label="Play video"
@@ -1089,7 +1103,7 @@ lg:flex-row lg:items-center lg:justify-between lg:px-8`}
     bg-right-bottom bg-no-repeat bg-cover
   "
               style={{
-                backgroundImage: `url(${whentoseek})`,
+                backgroundImage: imageSet(whentoseekAvif, whentoseek),
               }}
             >
               {/* OVERLAY for readability */}
@@ -1125,6 +1139,8 @@ lg:flex-row lg:items-center lg:justify-between lg:px-8`}
                   src={ethicalguide}
                   alt="Medical team"
                   className="h-full w-full object-cover"
+                  loading="lazy"
+                  decoding="async"
                 />
               </div>
 
@@ -1214,12 +1230,16 @@ lg:flex-row lg:items-center lg:justify-between lg:px-8`}
               "polygon(0 18%, 50% 0, 100% 18%, 100% 82%, 50% 100%, 0 82%)",
           }}
         >
-          <img
-            src={sectionBg}
-            alt="Herbal background"
-            className="absolute inset-0 h-full w-full object-cover"
-            loading="lazy"
-          />
+          <picture className="absolute inset-0 block h-full w-full">
+            <source srcSet={sectionBgAvif} type="image/avif" />
+            <img
+              src={sectionBg}
+              alt="Herbal background"
+              className="h-full w-full object-cover"
+              loading="lazy"
+              decoding="async"
+            />
+          </picture>
           <div className="relative z-10  px-6 text-center flex flex-col items-center justify-center">
             <div
               className="
@@ -1279,7 +1299,7 @@ lg:flex-row lg:items-center lg:justify-between lg:px-8`}
     bg-no-repeat
     bg-cover"
           style={{
-            backgroundImage: `url(${asknit})`,
+            backgroundImage: imageSet(asknitAvif, asknit),
           }}
         >
           <p

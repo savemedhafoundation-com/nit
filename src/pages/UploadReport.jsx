@@ -5,6 +5,7 @@ import ExplanationBlock from '@/components/report/ExplanationBlock';
 import DisclaimerFooter from '@/components/report/DisclaimerFooter';
 import { explainMedicalReport, uploadMedicalReport } from '@/services/api';
 import BoostersParticles from '../components/BoostersParticles';
+import SEO from '../components/SEO';
 
 const UploadReport = () => {
   const navigate = useNavigate();
@@ -69,6 +70,11 @@ const UploadReport = () => {
 
   return (
     <section className="bg-slate-900 text-slate-50">
+      <SEO
+        title="Medical Report Explainer | NIT Care"
+        description="Upload a medical report for an educational Natural Immunotherapy aligned summary of key values and wellness guidance."
+        canonical="/upload-report"
+      />
       <BoostersParticles name={"YOUR REPORT EXPLAINER"} />
     <div className="bg-gradient-to-b from-slate-50 to-white">
       <div className="mx-auto max-w-6xl px-4 pb-16 pt-10">

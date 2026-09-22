@@ -1,15 +1,21 @@
 import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
-import nitLogoGreen from "../assets/photo/NIT final.png";
-import nitLogoWhite from "../assets/photo/NIT white.png";
+import nitLogoGreen from "../assets/photo/NIT final.webp";
+import nitLogoWhite from "../assets/photo/NIT white.webp";
 import { MdEmail } from "react-icons/md";
 import { FaPhoneAlt } from "react-icons/fa";
 import { MdContactPhone } from "react-icons/md";
 import { BiSolidContact } from "react-icons/bi";
+import { FiBookOpen } from "react-icons/fi";
 
 const navItems = [
   { label: "HOME", path: "/" },
-  { label: "ABOUT NIT", path: "/about" },
+  {
+    label: "ABOUT NIT",
+    path: "/about",
+    caret: true,
+    children: [{ label: "MEDICAL REVIEW BOARD", path: "/medical-review-board" }],
+  },
   { label: "OUR THERAPIES", path: "/diseases", caret: true },
   { label: "WHY CHOOSE NIT", path: "/boosters" },
   {
@@ -19,6 +25,7 @@ const navItems = [
     children: [{ label: "REPORT EXPLAINER", path: "/upload-report" }],
   },
   { label: "BLOG", path: "/blog" },
+  { label: "EBOOKS", path: "/ebooks", icon: FiBookOpen },
   { label: "CASE STUDIES", path: "/case-studies" },
 ];
 
@@ -57,7 +64,7 @@ const DesktopNavbar = () => {
 
       {/* Email – hidden on small */}
       <a
-        href="mailto:info@medhaclinic.com"
+        href="mailto:info@nit.care"
         className="hidden items-center gap-2 transition hover:text-white/90 sm:flex"
       >
         <MdEmail className="text-[14px]" />
@@ -77,9 +84,9 @@ const DesktopNavbar = () => {
   </div>
 
   {/* ================= MAIN HEADER ================= */}
-  <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-10 py-10 lg:px-0">
+  <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-6 xl:px-4">
 
-  <div className="flex items-center justify-between gap-8">
+  <div className="flex w-full items-center justify-between gap-6">
   {/* Logo */}
   <img
     src={nitLogoGreen}
@@ -90,14 +97,14 @@ const DesktopNavbar = () => {
   />
 
   {/* Desktop Nav */}
-  <nav className="relative z-30 hidden md:flex items-center gap-10 font-inter pl-[120px]">
+  <nav aria-label="Main navigation" className="relative z-30 hidden xl:flex items-center gap-5 2xl:gap-7 font-inter">
     {navItems.map((item) => (
       <div key={item.path} className="relative group">
         <NavLink
           to={item.path}
           className={({ isActive }) =>
             [
-              "flex items-center gap-1.5 whitespace-nowrap text-[14px] font-semibold uppercase transition-colors",
+              "flex items-center gap-1.5 whitespace-nowrap text-[13px] font-semibold uppercase transition-colors",
               isActive
                 ? "text-[#0a7c1b]"
                 : "text-slate-800 hover:text-[#0a7c1b]",
@@ -105,6 +112,7 @@ const DesktopNavbar = () => {
           }
           onClick={closeMenu}
         >
+          {item.icon && <item.icon className="h-4 w-4" aria-hidden="true" />}
           {item.label}
           {item.caret && renderCaret()}
         </NavLink>
@@ -213,7 +221,10 @@ const DesktopNavbar = () => {
             }
             onClick={closeMenu}
           >
-            {item.label}
+            <span className="flex items-center gap-2">
+              {item.icon && <item.icon className="h-4 w-4" aria-hidden="true" />}
+              {item.label}
+            </span>
             {item.caret && renderCaret()}
           </NavLink>
 

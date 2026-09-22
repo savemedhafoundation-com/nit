@@ -5,7 +5,7 @@ import { boosterMap } from "./boosterMap";
 const N8N_WEBHOOK_URL =
   "https://hirak1.app.n8n.cloud/webhook/dantura-multi-analyzer";
 const boosterFallbackImage = new URL(
-  "../assets/photo/Rectangle 162.png",
+  "../assets/photo/Rectangle 162.webp",
   import.meta.url
 ).href;
 
@@ -463,6 +463,8 @@ const AIChatBot = () => {
                               src={boosterMeta.img}
                               alt={booster.name || "Dantura booster"}
                               className="h-16 w-16 rounded-xl border border-white/30 object-cover"
+                              loading="lazy"
+                              decoding="async"
                             />
                             <div className="flex-1 space-y-1">
                               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -537,6 +539,8 @@ const AIChatBot = () => {
                             src={attachment.url}
                             alt={attachment.name || "Uploaded file"}
                             className="max-h-48 w-full rounded-2xl border border-white/20 object-cover"
+                            loading="lazy"
+                            decoding="async"
                           />
                         ) : (
                           <a
@@ -586,6 +590,8 @@ const AIChatBot = () => {
                       src={filePreviewUrl}
                       alt={selectedFile.name}
                       className="mt-3 max-h-48 w-full rounded-2xl border border-white/40 object-cover"
+                      loading="lazy"
+                      decoding="async"
                     />
                   ) : (
                     <div className="mt-3 flex items-center gap-2 rounded-2xl border border-white/30 bg-white/10 px-3 py-2 text-sm">
