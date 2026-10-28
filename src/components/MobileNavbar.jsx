@@ -1,3 +1,4 @@
+import PatientPortalLink from './PatientPortalLink';
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import nitLogoGreen from "../assets/photo/NIT final.webp";
@@ -24,6 +25,7 @@ const navItems = [
   { label: "BLOG", path: "/blog" },
   { label: "EBOOKS", path: "/ebooks", icon: FiBookOpen },
   { label: "CASE STUDIES", path: "/case-studies" },
+  { label: "PATIENT PORTAL", path: "/dashboard" },
 ];
 
 const MobileNavbar = () => {
@@ -136,6 +138,7 @@ const MobileNavbar = () => {
             >
               <FiSearch className="h-4 w-4" />
             </button>
+            <PatientPortalLink onClick={closeMenu} className="text-xs font-semibold text-white" />
             <a
               href="tel:+919800808595"
               className="text-white/90 transition hover:text-white"

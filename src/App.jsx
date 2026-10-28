@@ -1,9 +1,17 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ScrollToTop from './components/ScrollToTop';
 import Home from './pages/Home';
+import ProtectedRoute from './components/ProtectedRoute';
+
+const Login = lazy(() => import('./pages/Login'));
+const Register = lazy(() => import('./pages/Register'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const PatientProfile = lazy(() => import('./pages/PatientProfile'));
+const PatientTreatmentPlans = lazy(() => import('./pages/PatientTreatmentPlans'));
+const PatientHistory = lazy(() => import('./pages/PatientHistory'));
 
 const About = lazy(() => import('./pages/About'));
 const Diseases = lazy(() => import('./pages/Diseases'));
@@ -27,6 +35,8 @@ const PageFallback = () => (
 );
 
 function App() {
+  const { pathname } = useLocation();
+  const privatePage = pathname === '/dashboard' || pathname.startsWith('/dashboard/');
   const [showChat, setShowChat] = useState(false);
 
   useEffect(() => {
@@ -49,6 +59,15 @@ function App() {
         <Suspense fallback={<PageFallback />}>
           <Routes>
             <Route path="/" element={<Home />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route element={<ProtectedRoute />}>
+              <Route path="/dashboard" element={<Dashboard />}>
+                <Route index element={<PatientProfile />} />
+                <Route path="history" element={<PatientHistory />} />
+                <Route path="treatment-plans" element={<PatientTreatmentPlans />} />
+              </Route>
+            </Route>
             <Route path="/about" element={<About />} />
             <Route path="/diseases" element={<Diseases />} />
             <Route path="/boosters" element={<Boosters />} />
@@ -69,7 +88,7 @@ function App() {
         </Suspense>
       </main>
       <Footer />
-      {showChat && (
+      {showChat && !privatePage && (
         <Suspense fallback={null}>
           <AIChatBot />
         </Suspense>

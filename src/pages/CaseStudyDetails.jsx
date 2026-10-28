@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import api from '../utils/api';
 import SEO from '../components/SEO';
+import { CASE_STUDY_READ_TIMEOUT_MS, getCaseStudySection, getCaseStudySectionLabel, getCaseStudiesPath } from '../utils/caseStudySections';
 
 const isActiveCaseStudy = item => {
   const status = String(item?.status || '')
@@ -300,6 +301,7 @@ const Divider = () => <hr className="mx-8 border-slate-100" />;
 
 const CaseStudyDetails = () => {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
   const [caseStudy, setCaseStudy] = useState(null);
   const [status, setStatus] = useState({ loading: true, error: '' });
   const [activeSectionId, setActiveSectionId] = useState('');
@@ -310,9 +312,9 @@ const CaseStudyDetails = () => {
 
     const loadCaseStudy = async () => {
       setStatus({ loading: true, error: '' });
+      setCaseStudy(null);
       try {
-        const { data } = await api.get(`/case-studies/${id}`);
-        console.log("data", data);
+        const { data } = await api.get(`/case-studies/${id}`, { timeout: CASE_STUDY_READ_TIMEOUT_MS });
         if (!isActiveCaseStudy(data)) {
           if (isMounted) {
             setCaseStudy(null);
@@ -345,6 +347,9 @@ const CaseStudyDetails = () => {
   }, [id]);
 
   const title = stripHtml(caseStudy?.title) || 'Case Study';
+  const studySection = getCaseStudySection(caseStudy ? caseStudy.section : searchParams.get('section'));
+  const sectionLabel = getCaseStudySectionLabel(studySection);
+  const caseStudiesPath = getCaseStudiesPath(studySection);
   const seoTitle = title === 'Case Study' ? 'Patient Success Story | NIT Care' : `${truncateText(title, 65)} | NIT Care`;
   const seoDescription =
     truncateText(stripHtml(caseStudy?.abstract || caseStudy?.introduction || title), 155) ||
@@ -575,7 +580,7 @@ const CaseStudyDetails = () => {
             </li>
             <li className="text-slate-400">/</li>
             <li>
-              <Link to="/case-studies" className="hover:text-[#0f7a24]">
+              <Link to={caseStudiesPath} className="hover:text-[#0f7a24]">
                 Case Studies
               </Link>
             </li>
@@ -595,7 +600,7 @@ const CaseStudyDetails = () => {
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
             <div className="rounded-xl border border-white/25 bg-white/10 p-3 backdrop-blur">
               <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-white/75">Study Type</p>
-              <p className="mt-1 text-sm font-semibold text-white">A Case Study Using Natural Immunotherapy (NIT)</p>
+              <p className="mt-1 text-sm font-semibold text-white">{sectionLabel}</p>
             </div>
             <div className="rounded-xl border border-white/25 bg-white/10 p-3 backdrop-blur">
               <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-white/75">Affiliation</p>
@@ -648,7 +653,7 @@ const CaseStudyDetails = () => {
 
               <div className="px-8 py-6">
                 <Link
-                  to="/case-studies"
+                  to={caseStudiesPath}
                   className="inline-flex rounded-full border border-slate-300 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-slate-700 hover:border-[#0f7a24] hover:text-[#0f7a24]"
                 >
                   Back to Case Studies

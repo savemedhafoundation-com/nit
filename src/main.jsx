@@ -4,6 +4,9 @@ import { HelmetProvider } from 'react-helmet-async';
 import { BrowserRouter } from 'react-router-dom';
 import './index.css';
 import App from './App.jsx';
+import { migratePatientSession } from './utils/patientSession';
+
+migratePatientSession();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { getPatientToken, clearPatientSession } from './patientSession';
 
 const trimTrailingSlash = url => (typeof url === 'string' ? url.replace(/\/$/, '') : url);
 
@@ -35,7 +36,7 @@ const api = axios.create({
 api.interceptors.request.use(
   config => {
     if (typeof window !== 'undefined') {
-      const token = localStorage.getItem('token');
+      const token = getPatientToken();
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
       }
@@ -60,9 +61,7 @@ api.interceptors.response.use(
     }
 
     if (error.response?.status === 401 && typeof window !== 'undefined') {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      window.dispatchEvent(new Event('auth-change'));
+      clearPatientSession();
     }
 
     return Promise.reject(error);

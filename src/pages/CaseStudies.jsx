@@ -1,10 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import $ from 'jquery';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import api from '../utils/api';
 import SEO from '../components/SEO';
 import caseStudyAfterImage from '../assets/photo/1.webp';
 import caseStudyBeforeImage from '../assets/photo/1_2.webp';
+import {
+  CASE_STUDY_SECTIONS,
+  CASE_STUDY_READ_TIMEOUT_MS,
+  DEFAULT_CASE_STUDY_SECTION,
+  getCaseStudySection,
+  getCaseStudySectionLabel,
+} from '../utils/caseStudySections';
 
 const RECENT_ITEMS_COUNT = 3;
 const ALL_CASE_STUDIES_PAGE_SIZE = 6;
@@ -98,7 +105,7 @@ const CaseStudyCard = ({ card }) => (
       </p>
 
       <Link
-        to={`/case-studies/${card.id}`}
+        to={`/case-studies/${card.id}?section=${card.section}`}
         className="mt-auto inline-flex w-fit rounded-full bg-[#0f7a24] px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-white"
       >
         Read Case Study
@@ -108,32 +115,67 @@ const CaseStudyCard = ({ card }) => (
 );
 
 const CaseStudies = () => {
-  const [caseStudies, setCaseStudies] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [currentPage, setCurrentPage] = useState(1);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeSection = getCaseStudySection(searchParams.get('section'));
+  const sectionLabel = getCaseStudySectionLabel(activeSection);
+  const pageParam = Number(searchParams.get('page'));
+  const currentPage = Number.isSafeInteger(pageParam) && pageParam > 0 ? pageParam : 1;
+  const [retry, setRetry] = useState(0);
+  const requestKey = `${activeSection}:${currentPage}:${retry}`;
+  const [library, setLibrary] = useState({ key: '', items: [], recent: [], total: 0, pages: 1, error: '' });
+  const loading = library.key !== requestKey;
+  const error = loading ? '' : library.error;
+  const totalPages = loading ? 1 : library.pages;
   const sliderContainerRef = useRef(null);
 
   useEffect(() => {
     let isMounted = true;
+    const controller = new AbortController();
 
     const loadCaseStudies = async () => {
-      setLoading(true);
-      setError('');
       try {
-        const { data } = await api.get('/case-studies', { params: { limit: 100 } });
+        const [response, recentResponse] = await Promise.all([
+          api.get('/case-studies', {
+            params: { section: activeSection, page: currentPage, limit: ALL_CASE_STUDIES_PAGE_SIZE },
+            timeout: CASE_STUDY_READ_TIMEOUT_MS,
+            signal: controller.signal,
+          }),
+          currentPage === 1 ? Promise.resolve(null) : api.get('/case-studies', {
+            params: { section: activeSection, page: 1, limit: RECENT_ITEMS_COUNT },
+            timeout: CASE_STUDY_READ_TIMEOUT_MS,
+            signal: controller.signal,
+          }),
+        ]);
+        const { data } = response;
         const items = Array.isArray(data?.data) ? data.data : [];
-        if (isMounted) {
-          setCaseStudies(items.filter(isActiveCaseStudy));
+        const pages = Math.max(1, Number(data?.pagination?.pages) || 1);
+        if (!isMounted) return;
+        if (currentPage > pages) {
+          setSearchParams(previous => {
+            const next = new URLSearchParams(previous);
+            if (pages === 1) next.delete('page');
+            else next.set('page', String(pages));
+            return next;
+          }, { replace: true, preventScrollReset: true });
+          return;
         }
+        const belongsToSection = item => isActiveCaseStudy(item)
+          && getCaseStudySection(item?.section) === activeSection;
+        const recent = recentResponse
+          ? (Array.isArray(recentResponse.data?.data) ? recentResponse.data.data : [])
+          : items.slice(0, RECENT_ITEMS_COUNT);
+        setLibrary({
+          key: `${activeSection}:${currentPage}:${retry}`,
+          items: items.filter(belongsToSection),
+          recent: recent.filter(belongsToSection),
+          total: Number(data?.pagination?.total) || items.length,
+          pages,
+          error: '',
+        });
       } catch {
-        if (isMounted) {
-          setCaseStudies([]);
-          setError('Unable to load case studies right now.');
-        }
-      } finally {
-        if (isMounted) {
-          setLoading(false);
+        if (isMounted && !controller.signal.aborted) {
+          setLibrary({ key: `${activeSection}:${currentPage}:${retry}`, items: [], recent: [], total: 0, pages: 1,
+            error: 'Unable to load case studies right now.' });
         }
       }
     };
@@ -142,12 +184,12 @@ const CaseStudies = () => {
 
     return () => {
       isMounted = false;
+      controller.abort();
     };
-  }, []);
+  }, [activeSection, currentPage, retry, setSearchParams]);
 
-  const cards = useMemo(
-    () =>
-      [...caseStudies]
+  const toCards = items =>
+      [...items]
         .sort((a, b) => dateToTime(b?.createdAt) - dateToTime(a?.createdAt))
         .map(item => {
         const title = stripHtml(item?.title) || 'Untitled Case Study';
@@ -161,29 +203,26 @@ const CaseStudies = () => {
           status: item?.status || 'active',
           createdAt: formatDate(item?.createdAt),
           coverImage,
+          section: getCaseStudySection(item?.section),
         };
-      }),
-    [caseStudies]
-  );
-  const recentCards = useMemo(() => cards.slice(0, RECENT_ITEMS_COUNT), [cards]);
-  const totalPages = useMemo(
-    () => Math.max(1, Math.ceil(cards.length / ALL_CASE_STUDIES_PAGE_SIZE)),
-    [cards.length]
-  );
-  const currentPageCards = useMemo(() => {
-    const start = (currentPage - 1) * ALL_CASE_STUDIES_PAGE_SIZE;
-    return cards.slice(start, start + ALL_CASE_STUDIES_PAGE_SIZE);
-  }, [cards, currentPage]);
+      });
+  const cards = toCards(library.items);
+  const recentCards = toCards(library.recent);
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [cards.length]);
+  const selectSection = section => {
+    const next = new URLSearchParams(searchParams);
+    if (section === DEFAULT_CASE_STUDY_SECTION) next.delete('section');
+    else next.set('section', section);
+    next.delete('page');
+    setSearchParams(next, { preventScrollReset: true });
+  };
 
-  useEffect(() => {
-    if (currentPage > totalPages) {
-      setCurrentPage(totalPages);
-    }
-  }, [currentPage, totalPages]);
+  const selectPage = page => {
+    const next = new URLSearchParams(searchParams);
+    if (page === 1) next.delete('page');
+    else next.set('page', String(page));
+    setSearchParams(next, { preventScrollReset: true });
+  };
 
   useEffect(() => {
     const container = sliderContainerRef.current;
@@ -263,7 +302,7 @@ const CaseStudies = () => {
   }, []);
 
   const loadingBar = (
-    <div className="mt-8 flex items-center justify-center">
+    <div role="status" aria-label={`Loading ${sectionLabel}`} className="mt-8 flex items-center justify-center">
       <div className="h-2 w-full max-w-[320px] overflow-hidden rounded-full bg-slate-200">
         <div className="h-full w-2/3 animate-pulse rounded-full bg-slate-400/60" />
       </div>
@@ -273,7 +312,7 @@ const CaseStudies = () => {
   return (
     <section className="bg-[#f3f1ec] text-slate-900">
       <SEO
-        title="Patient Success Stories | NIT Care"
+        title={`${sectionLabel} | NIT Care`}
         description="Real patient case studies and Natural Immunotherapy recovery stories from NIT Care."
         canonical="/case-studies"
         image={caseStudyAfterImage}
@@ -321,7 +360,7 @@ const CaseStudies = () => {
           </nav>
 
           <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center px-4 text-center">
-            <h1
+            <p
               className="max-w-5xl text-3xl font-semibold leading-[1.2] text-white sm:text-4xl lg:text-3xl"
               style={{
                 textShadow:
@@ -329,7 +368,7 @@ const CaseStudies = () => {
               }}
             >
               Real Cases. Measurable Recovery. The Science of Natural Immunotherapy in Action.
-            </h1>
+            </p>
           </div>
 
           <div
@@ -355,15 +394,41 @@ const CaseStudies = () => {
           <p className="mt-3 max-w-2xl text-sm text-white/90 sm:text-base">
             Explore active research case studies with methodology, observations, data analysis, and outcomes.
           </p>
+          <div role="group" aria-label="Case study sections" className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            {CASE_STUDY_SECTIONS.map(section => (
+              <button
+                key={section.value}
+                type="button"
+                aria-pressed={activeSection === section.value}
+                aria-controls="case-study-results"
+                onClick={() => selectSection(section.value)}
+                className={`min-h-12 rounded-2xl border px-5 py-3 text-left text-sm font-semibold leading-relaxed transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:text-center ${
+                  activeSection === section.value
+                    ? 'border-white bg-white text-[#176b27] shadow-sm'
+                    : 'border-white/60 bg-white/5 text-white hover:bg-white/15'
+                }`}
+              >
+                {section.label}
+              </button>
+            ))}
+          </div>
         </div>
 
+        <div id="case-study-results" aria-busy={loading} aria-label={sectionLabel}>
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-semibold sm:text-2xl">{sectionLabel}</h2>
+          {!loading && !error && <p className="text-sm text-slate-500">{library.total} published {library.total === 1 ? 'study' : 'studies'}</p>}
+        </div>
         {loading && loadingBar}
         {!loading && error && (
-          <p className="mt-8 rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-600">{error}</p>
+          <div role="alert" className="mt-8 rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-600">
+            <p>{error}</p>
+            <button type="button" className="mt-3 rounded-full border border-red-300 px-4 py-2" onClick={() => setRetry(value => value + 1)}>Try again</button>
+          </div>
         )}
         {!loading && !error && cards.length === 0 && (
           <p className="mt-8 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-slate-500">
-            No case studies found.
+            No published case studies in this section yet.
           </p>
         )}
 
@@ -392,7 +457,7 @@ const CaseStudies = () => {
               </div>
 
               <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                {currentPageCards.map(card => (
+                {cards.map(card => (
                   <CaseStudyCard key={`all-${card.id}`} card={card} />
                 ))}
               </div>
@@ -401,7 +466,7 @@ const CaseStudies = () => {
                 <div className="mt-6 flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                    onClick={() => selectPage(Math.max(1, currentPage - 1))}
                     disabled={currentPage === 1}
                     className="rounded-full border border-slate-300 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.15em] text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
                   >
@@ -414,7 +479,8 @@ const CaseStudies = () => {
                       <button
                         key={`page-${page}`}
                         type="button"
-                        onClick={() => setCurrentPage(page)}
+                        onClick={() => selectPage(page)}
+                        aria-current={isActive ? 'page' : undefined}
                         className={`h-9 min-w-9 rounded-full px-3 text-xs font-semibold ${
                           isActive
                             ? 'bg-[#0f7a24] text-white'
@@ -428,7 +494,7 @@ const CaseStudies = () => {
 
                   <button
                     type="button"
-                    onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                    onClick={() => selectPage(Math.min(totalPages, currentPage + 1))}
                     disabled={currentPage === totalPages}
                     className="rounded-full border border-slate-300 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.15em] text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
                   >
@@ -439,6 +505,7 @@ const CaseStudies = () => {
             </div>
           </div>
         )}
+        </div>
       </div>
     </section>
   );

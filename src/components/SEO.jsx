@@ -142,6 +142,7 @@ const SEO = ({
   type = 'website',
   schema = [],
   breadcrumbs,
+  noIndex = false,
 }) => {
   const pageTitle = title || DEFAULT_TITLE;
   const pageDescription = description || DEFAULT_DESCRIPTION;
@@ -164,6 +165,7 @@ const SEO = ({
   return (
     <Helmet>
       <title>{pageTitle}</title>
+      {noIndex && <meta name="robots" content="noindex, nofollow" />}
       <meta name="description" content={pageDescription} />
       <link rel="canonical" href={canonicalUrl} />
 

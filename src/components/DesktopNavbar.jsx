@@ -1,3 +1,4 @@
+import PatientPortalLink from './PatientPortalLink';
 import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import nitLogoGreen from "../assets/photo/NIT final.webp";
@@ -142,6 +143,7 @@ const DesktopNavbar = () => {
         ) : null}
       </div>
     ))}
+    <PatientPortalLink onClick={closeMenu} className="whitespace-nowrap text-sm font-semibold text-emerald-700" />
   </nav>
 </div>
 

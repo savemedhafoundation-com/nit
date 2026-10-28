@@ -1,4 +1,7 @@
 import api from '../utils/api';
+import { getPatientToken } from '../utils/patientSession';
+
+const PATIENT_REQUEST_TIMEOUT_MS = 30000;
 
 export const fetchHeroContent = async () => {
   const { data } = await api.get('/content/hero');
@@ -21,17 +24,17 @@ export const fetchBlogPosts = async () => {
 };
 
 export const registerPatient = async payload => {
-  const { data } = await api.post('/auth/register', payload);
+  const { data } = await api.post('/auth/register', payload, { timeout: PATIENT_REQUEST_TIMEOUT_MS });
   return data;
 };
 
 export const loginPatient = async payload => {
-  const { data } = await api.post('/auth/login', payload);
+  const { data } = await api.post('/auth/login', payload, { timeout: PATIENT_REQUEST_TIMEOUT_MS });
   return data;
 };
 
-export const getPatientProfile = async () => {
-  const { data } = await api.get('/patient/profile');
+export const getPatientProfile = async signal => {
+  const { data } = await api.get('/patient/profile', { signal, timeout: PATIENT_REQUEST_TIMEOUT_MS });
   return data;
 };
 
@@ -99,3 +102,14 @@ export const explainMedicalReport = async payload => {
 };
 
 export default api;
+
+export const logoutPatient = () => {
+  const token = getPatientToken();
+  return api.post('/auth/logout', {}, { headers: { Authorization: `Bearer ${token}` }, timeout: PATIENT_REQUEST_TIMEOUT_MS });
+};
+export const loginGooglePatient = async (payload, signal) => (await api.post('/auth/google', payload, { signal, timeout: PATIENT_REQUEST_TIMEOUT_MS })).data;
+export const getPatientHistory = async (page = 1, signal) => (await api.get('/patient/history', { params: { page, limit: 20 }, signal })).data;
+export const appendPatientHistory = async payload => (await api.post('/patient/history', payload)).data;
+
+export const getPatientTreatmentPlans = async (page = 1, signal) => (await api.get('/patient/treatment-plans', { params: { page, limit: 20 }, signal })).data;
+export const getPatientTreatmentVersions = async (planId, page = 1, signal) => (await api.get(`/patient/treatment-plans/${planId}/versions`, { params: { page, limit: 10 }, signal })).data;
