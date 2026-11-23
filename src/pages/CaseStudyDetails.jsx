@@ -128,12 +128,12 @@ const GraphBars = ({ graph }) => {
         {points.map(point => {
           const width = `${Math.max(4, (point.value / maxValue) * 100)}%`;
           return (
-            <div key={`${point.label}-${point.value}`} className="grid grid-cols-[110px_1fr_70px] items-center gap-3">
+            <div key={`${point.label}-${point.value}`} className="grid min-w-0 grid-cols-[minmax(0,80px)_minmax(0,1fr)_48px] items-center gap-2 sm:grid-cols-[110px_minmax(0,1fr)_70px] sm:gap-3">
               <span className="truncate text-xs font-semibold text-slate-600">{point.label}</span>
               <div className="h-2 rounded-full bg-slate-200">
                 <div className="h-2 rounded-full bg-gradient-to-r from-[#0f7a24] to-[#79c944]" style={{ width }} />
               </div>
-              <span className="text-right text-xs font-semibold text-slate-500">{point.value}</span>
+              <span className="break-words text-right text-xs font-semibold text-slate-500">{point.value}</span>
             </div>
           );
         })}
@@ -151,11 +151,18 @@ const RichSection = ({ sectionId, title, value, inlineImages }) => {
   }, [value, inlineImages]);
 
   if (!hasHtmlContent(value)) return null;
+  const containsTable = /<table\b/i.test(renderedValue);
 
   return (
-    <div id={sectionId} className="case-study-anchor px-8 py-6">
+    <div id={sectionId} className="case-study-anchor min-w-0 px-4 py-6 sm:px-8">
       <h2 className="mb-3 text-base font-semibold uppercase tracking-[0.12em] text-[#0f7a24]">{title}</h2>
-      <div className="case-study-rich text-slate-700" dangerouslySetInnerHTML={{ __html: renderedValue }} />
+      <div
+        className="case-study-rich text-slate-700"
+        role={containsTable ? 'region' : undefined}
+        aria-label={containsTable ? `${title} tables` : undefined}
+        tabIndex={containsTable ? 0 : undefined}
+        dangerouslySetInnerHTML={{ __html: renderedValue }}
+      />
     </div>
   );
 };
@@ -163,7 +170,7 @@ const RichSection = ({ sectionId, title, value, inlineImages }) => {
 const DataTable = ({ sectionId, title, tables }) => {
   if (!Array.isArray(tables) || tables.length === 0) return null;
   return (
-    <div id={sectionId} className="case-study-anchor px-8 py-6">
+    <div id={sectionId} className="case-study-anchor min-w-0 px-4 py-6 sm:px-8">
       <h2 className="mb-4 text-base font-semibold uppercase tracking-[0.12em] text-[#0f7a24]">{title}</h2>
       <div className="space-y-5">
         {tables.map((table, index) => {
@@ -171,9 +178,9 @@ const DataTable = ({ sectionId, title, tables }) => {
           const rows = Array.isArray(table?.rows) ? table.rows : [];
           const key = `${title}-${index}`;
           return (
-            <div key={key} className="overflow-hidden rounded-xl border border-slate-200">
-              <div className="overflow-x-auto">
-                <table className="min-w-full border-collapse text-sm">
+            <div key={key} className="min-w-0 overflow-hidden rounded-xl border border-slate-200">
+              <div className="case-study-table-scroll" role="region" aria-label={`${title}, table ${index + 1}`} tabIndex={0}>
+                <table className="case-study-table w-full border-collapse text-sm">
                   {headers.length > 0 && (
                     <thead className="bg-slate-50">
                       <tr>
@@ -216,14 +223,14 @@ const GraphSection = ({ sectionId, graphs }) => {
   if (!Array.isArray(graphs) || graphs.length === 0) return null;
 
   return (
-    <div id={sectionId} className="case-study-anchor px-8 py-6">
+    <div id={sectionId} className="case-study-anchor min-w-0 px-4 py-6 sm:px-8">
       <h2 className="mb-4 text-base font-semibold uppercase tracking-[0.12em] text-[#0f7a24]">Data Analysis Graphs</h2>
       <div className="space-y-6">
         {graphs.map((graph, index) => {
           const { headers, rows } = buildGraphRows(graph);
           const graphName = stripHtml(graph?.title) || `Graph ${index + 1}`;
           return (
-            <article key={`${graphName}-${index}`} className="rounded-xl border border-slate-200 p-4">
+            <article key={`${graphName}-${index}`} className="min-w-0 rounded-xl border border-slate-200 p-3 sm:p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-base font-semibold text-slate-800">{graphName}</h3>
                 <span className="rounded-full bg-slate-100 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">
@@ -233,8 +240,8 @@ const GraphSection = ({ sectionId, graphs }) => {
 
               <GraphBars graph={graph} />
 
-              <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
-                <table className="min-w-full border-collapse text-sm">
+              <div className="case-study-table-scroll mt-4 rounded-xl border border-slate-200" role="region" aria-label={`${graphName} data`} tabIndex={0}>
+                <table className="case-study-table w-full border-collapse text-sm">
                   <thead className="bg-slate-50">
                     <tr>
                       {headers.map((header, headerIndex) => (
@@ -269,7 +276,7 @@ const ImagesSection = ({ sectionId, images }) => {
   if (!Array.isArray(images) || images.length === 0) return null;
 
   return (
-    <div id={sectionId} className="case-study-anchor px-8 py-6">
+    <div id={sectionId} className="case-study-anchor min-w-0 px-4 py-6 sm:px-8">
       <h2 className="mb-4 text-base font-semibold uppercase tracking-[0.12em] text-[#0f7a24]">Result Images</h2>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {images.map((image, index) => (
@@ -297,7 +304,7 @@ const ImagesSection = ({ sectionId, images }) => {
 
 /* ── Page ── */
 
-const Divider = () => <hr className="mx-8 border-slate-100" />;
+const Divider = () => <hr className="mx-4 border-slate-100 sm:mx-8" />;
 
 const CaseStudyDetails = () => {
   const { id } = useParams();
@@ -507,9 +514,22 @@ const CaseStudyDetails = () => {
       />
       <style>{`
         .case-study-rich {
-          overflow-wrap: break-word;
-          word-break: break-word;
+          overflow-wrap: anywhere;
           min-width: 0;
+          max-width: 100%;
+          overflow-x: auto;
+          overscroll-behavior-x: contain;
+        }
+        .case-study-table-scroll {
+          min-width: 0;
+          max-width: 100%;
+          overflow-x: auto;
+          overscroll-behavior-x: contain;
+        }
+        .case-study-rich:focus-visible,
+        .case-study-table-scroll:focus-visible {
+          outline: 2px solid #0f7a24;
+          outline-offset: -2px;
         }
         .case-study-rich p {
           margin: 0.5rem 0;
@@ -534,8 +554,22 @@ const CaseStudyDetails = () => {
           border: 1px solid #d7dce2;
           padding: 0.5rem;
           vertical-align: top;
-          overflow-wrap: break-word;
-          word-break: break-word;
+        }
+        .case-study-rich th,
+        .case-study-rich td,
+        .case-study-table th,
+        .case-study-table td {
+          overflow-wrap: anywhere;
+          vertical-align: top;
+        }
+        @media (max-width: 639px) {
+          .case-study-rich th,
+          .case-study-rich td,
+          .case-study-table th,
+          .case-study-table td {
+            min-width: 7rem;
+            padding: 0.625rem;
+          }
         }
         .case-study-rich .case-study-inline-image {
           margin: 0.9rem 0;
@@ -630,8 +664,8 @@ const CaseStudyDetails = () => {
         )}
 
         {!status.loading && !status.error && caseStudy && (
-          <div className="mt-8 grid gap-6 lg:h-[calc(100vh-7rem)] lg:grid-cols-[220px_minmax(0,1fr)_220px] lg:items-start">
-            <div className="case-study-scroll-hidden rounded-2xl bg-white shadow-sm overflow-hidden lg:col-start-2 lg:h-[calc(100vh-7rem)] lg:overflow-y-auto">
+          <div className="mt-8 grid min-w-0 grid-cols-1 gap-6 lg:h-[calc(100vh-7rem)] lg:grid-cols-[220px_minmax(0,1fr)_220px] lg:items-start">
+            <div className="case-study-scroll-hidden min-w-0 rounded-2xl bg-white shadow-sm overflow-hidden lg:col-start-2 lg:h-[calc(100vh-7rem)] lg:overflow-y-auto">
               {sections.map((section, index) => (
                 <Fragment key={section.id}>
                   {section.type === 'rich' && (
@@ -651,7 +685,7 @@ const CaseStudyDetails = () => {
                 </Fragment>
               ))}
 
-              <div className="px-8 py-6">
+              <div className="px-4 py-6 sm:px-8">
                 <Link
                   to={caseStudiesPath}
                   className="inline-flex rounded-full border border-slate-300 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-slate-700 hover:border-[#0f7a24] hover:text-[#0f7a24]"
