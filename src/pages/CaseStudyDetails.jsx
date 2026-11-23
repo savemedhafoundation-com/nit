@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import api from '../utils/api';
 import SEO from '../components/SEO';
 import { CASE_STUDY_READ_TIMEOUT_MS, getCaseStudySection, getCaseStudySectionLabel, getCaseStudiesPath } from '../utils/caseStudySections';
+import { wrapCaseStudyTables } from '../utils/caseStudyRichContent';
 
 const isActiveCaseStudy = item => {
   const status = String(item?.status || '')
@@ -147,20 +148,16 @@ const GraphBars = ({ graph }) => {
 const RichSection = ({ sectionId, title, value, inlineImages }) => {
   const renderedValue = useMemo(() => {
     if (!hasHtmlContent(value)) return '';
-    return injectInlineImages(value, inlineImages);
-  }, [value, inlineImages]);
+    return wrapCaseStudyTables(injectInlineImages(value, inlineImages), title);
+  }, [value, inlineImages, title]);
 
   if (!hasHtmlContent(value)) return null;
-  const containsTable = /<table\b/i.test(renderedValue);
 
   return (
     <div id={sectionId} className="case-study-anchor min-w-0 px-4 py-6 sm:px-8">
       <h2 className="mb-3 text-base font-semibold uppercase tracking-[0.12em] text-[#0f7a24]">{title}</h2>
       <div
         className="case-study-rich text-slate-700"
-        role={containsTable ? 'region' : undefined}
-        aria-label={containsTable ? `${title} tables` : undefined}
-        tabIndex={containsTable ? 0 : undefined}
         dangerouslySetInnerHTML={{ __html: renderedValue }}
       />
     </div>
@@ -517,8 +514,6 @@ const CaseStudyDetails = () => {
           overflow-wrap: anywhere;
           min-width: 0;
           max-width: 100%;
-          overflow-x: auto;
-          overscroll-behavior-x: contain;
         }
         .case-study-table-scroll {
           min-width: 0;
@@ -526,7 +521,6 @@ const CaseStudyDetails = () => {
           overflow-x: auto;
           overscroll-behavior-x: contain;
         }
-        .case-study-rich:focus-visible,
         .case-study-table-scroll:focus-visible {
           outline: 2px solid #0f7a24;
           outline-offset: -2px;
@@ -543,11 +537,13 @@ const CaseStudyDetails = () => {
           list-style: decimal;
           padding-left: 1.2rem;
         }
+        .case-study-rich .case-study-table-scroll {
+          margin-top: 0.75rem;
+          margin-bottom: 0.75rem;
+        }
         .case-study-rich table {
           width: 100%;
           border-collapse: collapse;
-          margin-top: 0.75rem;
-          margin-bottom: 0.75rem;
         }
         .case-study-rich th,
         .case-study-rich td {
