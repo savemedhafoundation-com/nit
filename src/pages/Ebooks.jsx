@@ -7,10 +7,11 @@ import 'react-toastify/dist/ReactToastify.css';
 import SEO from '../components/SEO';
 import Card from '../components/Card';
 import EbookCard from '../components/ebooks/EbookCard';
+import EbookCover from '../components/ebooks/EbookCover';
+import SocialCards from '../components/ui/card-fan-carousel';
 import { assetRefreshDelay, listEbooks } from '../utils/ebooks';
 
 const PAGE_SIZE = 12;
-const EBOOK_GRID_CLASSES = 'grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,21.5rem))] 2xl:grid-cols-4';
 
 export default function Ebooks() {
   const [params, setParams] = useSearchParams();
@@ -130,8 +131,8 @@ export default function Ebooks() {
         </div>
 
         {loading ? (
-          <div aria-label="Loading ebook library" aria-busy="true" className={EBOOK_GRID_CLASSES}>
-            {Array.from({ length: 8 }, (_, index) => <div key={index} className="animate-pulse rounded-2xl border border-slate-200 bg-white p-5" aria-hidden="true"><div className="aspect-[4/3] rounded-xl bg-slate-100" /><div className="mt-5 h-3 w-20 rounded bg-primary-50" /><div className="mt-4 h-5 w-4/5 rounded bg-slate-100" /><div className="mt-3 h-3 w-1/2 rounded bg-slate-100" /><div className="mt-6 h-10 rounded-lg bg-slate-100" /></div>)}
+          <div aria-label="Loading ebook library" aria-busy="true" className="flex justify-center py-12">
+            <div className="aspect-[4/5] w-[44%] max-w-[17.5rem] rounded-xl bg-primary-900/10 motion-safe:animate-pulse" />
           </div>
         ) : error ? (
           <div className="mx-auto max-w-lg py-10 text-center" role="alert">
@@ -143,9 +144,17 @@ export default function Ebooks() {
             <Card title={hasFilters ? 'No ebooks found' : 'Your next read is on its way'} description={hasFilters ? 'Try another search or clear your filters to explore the library.' : 'New ebooks will appear here as soon as they are published. Please check back soon.'} icon={<FiBookOpen className="h-6 w-6" aria-hidden="true" />} actionLabel="" />
           </div>
         ) : (
-          <div className={EBOOK_GRID_CLASSES}>
-            {result.data.map(ebook => <EbookCard key={ebook._id} ebook={ebook} />)}
-          </div>
+          <SocialCards
+            key={result.data.map(book => book._id).join(',')}
+            cards={result.data.map(book => ({
+              imgUrl: book.coverBlobUrl || '',
+              alt: book.title,
+              linkUrl: `/ebooks/${encodeURIComponent(book._id)}`,
+            }))}
+            renderImage={card => <EbookCover title={card.alt || ''} url={card.imgUrl} fit="cover" className="h-full w-full" />}
+          >
+            {index => <EbookCard key={result.data[index]._id} ebook={result.data[index]} />}
+          </SocialCards>
         )}
 
         {!loading && !error && pages > 1 && (

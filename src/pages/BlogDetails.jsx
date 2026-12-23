@@ -8,9 +8,9 @@ import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import heroImageOne from '../assets/photo/recovery.webp';
 import api from '../utils/api';
-import { IoClose } from "react-icons/io5";
 import SEO from '../components/SEO';
-import { MEDICAL_ORGANIZATION_ID, normalizeUrl } from '../utils/seo';
+import { IoClose } from "react-icons/io5";
+import { MEDICAL_ORGANIZATION_ID, normalizeUrl, truncateDescription } from '../utils/seo';
 import { profilePath, resolveAuthorProfile, resolveReviewerProfile } from '../data/experts';
 
 const RELATED_TREATMENTS = [
@@ -79,7 +79,6 @@ const BlogDetails = () => {
   const [relatedPosts, setRelatedPosts] = useState([]);
   const [relatedCaseStudies, setRelatedCaseStudies] = useState([]);
 
-  console.log("post",post);
   useEffect(() => {
     let isMounted = true;
 
@@ -515,9 +514,11 @@ const BlogDetails = () => {
   const seoTitle = post?.title
     ? `${truncateText(stripHtml(post.title), 65)} | NIT Care`
     : 'Health Blog | NIT Care';
-  const seoDescription =
-    truncateText(stripHtml(post?.description), 155) ||
-    'Read healthcare, immunity and Natural Immunotherapy insights from NIT Care.';
+  const seoDescription = truncateDescription(
+    stripHtml(post?.description) || stripHtml(post?.summary) || stripHtml(post?.excerpt) ||
+      'Read healthcare, immunity and Natural Immunotherapy insights from NIT Care.',
+    155
+  );
   const seoImage = post?.imageUrl || heroImageOne;
   const canonicalPath = id ? `/blog/${id}` : '/blog';
   const canonicalUrl = normalizeUrl(canonicalPath);
@@ -593,6 +594,7 @@ const BlogDetails = () => {
         description={seoDescription}
         canonical={canonicalPath}
         image={seoImage}
+        imageAlt={post?.title || 'Blog article'}
         type="article"
         schema={[articleSchema, faqSchema]}
       />

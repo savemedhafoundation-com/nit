@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ScrollToTop from './components/ScrollToTop';
+import RouteSEO from './components/RouteSEO';
 import Home from './pages/Home';
 import ProtectedRoute from './components/ProtectedRoute';
 
@@ -54,6 +55,7 @@ function App() {
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 overflow-x-hidden">
       <ScrollToTop />
+      <RouteSEO />
       <Navbar />
       <main className="flex-1 w-full">
         <Suspense fallback={<PageFallback />}>

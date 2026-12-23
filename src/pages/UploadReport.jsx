@@ -74,6 +74,7 @@ const UploadReport = () => {
         title="Medical Report Explainer | NIT Care"
         description="Upload a medical report for an educational Natural Immunotherapy aligned summary of key values and wellness guidance."
         canonical="/upload-report"
+        noIndex
       />
       <BoostersParticles name={"YOUR REPORT EXPLAINER"} />
     <div className="bg-gradient-to-b from-slate-50 to-white">

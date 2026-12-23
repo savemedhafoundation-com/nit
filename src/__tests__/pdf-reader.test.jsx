@@ -40,7 +40,7 @@ describe('large PDF reader', () => {
     expect(document.getPage).toHaveBeenCalledExactlyOnceWith(1);
   });
 
-  it('renders one page at a time, supports pagination and zoom, and exposes selectable text', async () => {
+  it('supports pagination and zoom and exposes selectable text', async () => {
     const { document, page } = setupPdf(5);
     render(<PDFReader url={url} title="Reader" sizeBytes={10000000} onRefresh={vi.fn()} />);
     await screen.findByRole('img', { name: 'Reader, page 1 of 5' });
@@ -55,6 +55,81 @@ describe('large PDF reader', () => {
     expect(page.streamTextContent).toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Fit page width' }));
     expect(screen.getByText('100%')).toBeInTheDocument();
+  });
+
+  it('scrolls across page boundaries in both directions and releases distant canvases', async () => {
+    const { document } = setupPdf(293);
+    render(<PDFReader url={url} title="Reader" sizeBytes={166040415} onRefresh={vi.fn()} />);
+    const pages = screen.getByRole('group', { name: 'PDF pages' });
+    const input = screen.getByRole('spinbutton', { name: 'Page number' });
+    Object.defineProperties(pages, {
+      clientHeight: { value: 720 },
+      scrollHeight: { get: () => parseFloat(pages.firstElementChild.style.height) + 32 },
+    });
+    fireEvent.resize(window);
+    const cover = await screen.findByRole('img', { name: 'Reader, page 1 of 293' });
+    expect(pages.scrollHeight).toBeGreaterThan(290000);
+    fireEvent.scroll(pages, { target: { scrollTop: 1100 } });
+    await screen.findByRole('img', { name: 'Reader, page 2 of 293' });
+    expect(cover).toBeInTheDocument();
+    expect(input).toHaveValue(2);
+    fireEvent.scroll(pages, { target: { scrollTop: 400 } });
+    expect(input).toHaveValue(1);
+    fireEvent.scroll(pages, { target: { scrollTop: pages.scrollHeight - pages.clientHeight } });
+    await screen.findByRole('img', { name: 'Reader, page 293 of 293' });
+    expect(input).toHaveValue(293);
+    expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
+    expect(cover).not.toBeInTheDocument();
+    expect(cover.width).toBe(0);
+    expect(document.getPage.mock.calls.length).toBeLessThan(6);
+    expect(getDocument).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the scroll position aligned with page jumps, arrow keys and zoom', async () => {
+    setupPdf(293);
+    render(<PDFReader url={url} title="Reader" sizeBytes={166040415} onRefresh={vi.fn()} />);
+    const pages = screen.getByRole('group', { name: 'PDF pages' });
+    const input = screen.getByRole('spinbutton', { name: 'Page number' });
+    await screen.findByRole('img', { name: 'Reader, page 1 of 293' });
+    fireEvent.change(input, { target: { value: '150' } });
+    const page = await screen.findByRole('img', { name: 'Reader, page 150 of 293' });
+    expect(pages.scrollTop).toBeCloseTo(parseFloat(page.parentElement.style.top));
+    const pageTop = pages.scrollTop;
+    fireEvent.keyDown(pages, { key: 'ArrowRight' });
+    expect(input).toHaveValue(151);
+    expect(pages.scrollTop).toBeGreaterThan(pageTop);
+    fireEvent.keyDown(pages, { key: 'ArrowLeft' });
+    expect(pages.scrollTop).toBeCloseTo(pageTop);
+    Object.defineProperty(pages, 'scrollHeight', { value: 400000 });
+    fireEvent.scroll(pages, { target: { scrollTop: pageTop + 200 } });
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+    const zoomed = await screen.findByRole('img', { name: 'Reader, page 150 of 293' });
+    expect(pages.scrollTop - parseFloat(zoomed.parentElement.style.top)).toBeCloseTo(250);
+    expect(input).toHaveValue(150);
+  });
+
+  it('keeps the current page in place when a taller adjacent page finishes loading', async () => {
+    const { document, page } = setupPdf(5);
+    let finishPage;
+    const pendingPage = new Promise(resolve => { finishPage = resolve; });
+    document.getPage.mockImplementation(async number => number === 2 ? pendingPage : page);
+    render(<PDFReader url={url} title="Reader" sizeBytes={166040415} onRefresh={vi.fn()} />);
+    const pages = screen.getByRole('group', { name: 'PDF pages' });
+    Object.defineProperty(pages, 'clientHeight', { value: 720 });
+    fireEvent.resize(window);
+    await screen.findByRole('img', { name: 'Reader, page 1 of 5' });
+    const input = screen.getByRole('spinbutton', { name: 'Page number' });
+    fireEvent.change(input, { target: { value: '3' } });
+    const target = await screen.findByRole('img', { name: 'Reader, page 3 of 5' });
+    const before = pages.scrollTop;
+    await act(async () => finishPage({
+      ...page,
+      getViewport: ({ scale }) => ({ width: 600 * scale, height: 1600 * scale, scale, userUnit: 1 }),
+    }));
+    expect(pages.scrollTop).toBeGreaterThan(before);
+    expect(pages.scrollTop).toBeCloseTo(parseFloat(target.parentElement.style.top));
+    expect(input).toHaveValue(3);
+    expect(document.getPage).toHaveBeenCalledTimes(3);
   });
 
   it('preserves the current page and zoom when a signed URL is renewed', async () => {

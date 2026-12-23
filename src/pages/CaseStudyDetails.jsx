@@ -4,6 +4,7 @@ import api from '../utils/api';
 import SEO from '../components/SEO';
 import { CASE_STUDY_READ_TIMEOUT_MS, getCaseStudySection, getCaseStudySectionLabel, getCaseStudiesPath } from '../utils/caseStudySections';
 import { wrapCaseStudyTables } from '../utils/caseStudyRichContent';
+import { MEDICAL_ORGANIZATION_ID, normalizeUrl, truncateDescription } from '../utils/seo';
 
 const isActiveCaseStudy = item => {
   const status = String(item?.status || '')
@@ -355,10 +356,27 @@ const CaseStudyDetails = () => {
   const sectionLabel = getCaseStudySectionLabel(studySection);
   const caseStudiesPath = getCaseStudiesPath(studySection);
   const seoTitle = title === 'Case Study' ? 'Patient Success Story | NIT Care' : `${truncateText(title, 65)} | NIT Care`;
-  const seoDescription =
-    truncateText(stripHtml(caseStudy?.abstract || caseStudy?.introduction || title), 155) ||
-    'Read patient success stories and Natural Immunotherapy case studies from NIT Care.';
   const seoImage = caseStudy?.result?.images?.[0]?.url || caseStudy?.images?.[0]?.url || '';
+  const seoPath = id ? `/case-studies/${id}` : '/case-studies';
+  const seoDescription = truncateDescription(
+    stripHtml(caseStudy?.abstract) ||
+      stripHtml(caseStudy?.introduction) ||
+      stripHtml(caseStudy?.discussion) ||
+      'Review this Natural Immunotherapy case study and its documented observations, methodology, and outcomes.'
+  );
+  const caseStudySchema = caseStudy
+    ? {
+        '@type': 'Article',
+        headline: title,
+        description: seoDescription,
+        url: normalizeUrl(seoPath),
+        image: seoImage ? [normalizeUrl(seoImage)] : undefined,
+        datePublished: caseStudy.createdAt,
+        dateModified: caseStudy.updatedAt || caseStudy.createdAt,
+        author: { '@id': MEDICAL_ORGANIZATION_ID },
+        publisher: { '@id': MEDICAL_ORGANIZATION_ID },
+      }
+    : null;
   const createdDate = formatDate(caseStudy?.createdAt);
   const shareUrl = useMemo(() => {
     if (typeof window !== 'undefined') return window.location.href;
@@ -506,8 +524,11 @@ const CaseStudyDetails = () => {
       <SEO
         title={seoTitle}
         description={seoDescription}
-        canonical={id ? `/case-studies/${id}` : '/case-studies'}
+        canonical={seoPath}
         image={seoImage}
+        imageAlt={title}
+        type="article"
+        schema={caseStudySchema}
       />
       <style>{`
         .case-study-rich {

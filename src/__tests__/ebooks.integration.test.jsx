@@ -46,6 +46,29 @@ describe('ebook library API and reader flow', () => {
     await waitFor(() => expect(api.get).toHaveBeenLastCalledWith('/ebooks', expect.objectContaining({ params: { page: 1, limit: 12, q: undefined, category: undefined } })));
   });
 
+  it('cycles the cover fan without changing pages and keeps actions on the selected book', async () => {
+    const books = Array.from({ length: 8 }, (_, index) => ({
+      ...book, _id: `id-${index}`, title: `Book ${index}`, allowDownload: index !== 1,
+    }));
+    vi.mocked(api.get).mockResolvedValue({ data: list(books) });
+    mount();
+    const fan = await screen.findByRole('region', { name: 'Ebook covers' });
+    expect(fan.querySelectorAll('.fan-card[aria-hidden="false"]')).toHaveLength(7);
+    fireEvent.click(screen.getByRole('button', { name: 'Next ebook' }));
+    expect(screen.getByRole('heading', { name: 'Book 1' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Read' })).toHaveAttribute('href', '/ebooks/id-1');
+    expect(screen.queryByRole('button', { name: /Download/ })).not.toBeInTheDocument();
+    fireEvent.keyDown(fan, { key: 'ArrowLeft' });
+    fireEvent.click(screen.getByRole('button', { name: 'Previous ebook' }));
+    expect(screen.getByRole('button', { name: 'Download Book 7' })).toBeInTheDocument();
+    fireEvent.touchStart(fan.firstElementChild, { touches: [{ clientX: 155, clientY: 90 }] });
+    fireEvent.touchEnd(fan.firstElementChild, { changedTouches: [{ clientX: 55, clientY: 92 }] });
+    expect(screen.getByRole('heading', { name: 'Book 0' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show Book 4' }));
+    expect(screen.getByRole('link', { name: 'Read' })).toHaveAttribute('href', '/ebooks/id-4');
+    expect(api.get).toHaveBeenCalledTimes(1);
+  });
+
   it('paginates on the server without requesting PDF URLs for every card', async () => {
     vi.mocked(api.get).mockResolvedValue({ data: list([book], 24, 2) });
     mount();

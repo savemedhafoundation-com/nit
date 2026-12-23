@@ -25,6 +25,7 @@ const ReportResult = () => {
           title="Report Explanation Results | NIT Care"
           description="Review your educational medical report explanation and Natural Immunotherapy aligned wellness recommendations."
           canonical="/report-result"
+          noIndex
         />
         <p className="text-lg font-semibold text-slate-800">No report data found.</p>
         <button
@@ -46,6 +47,7 @@ const ReportResult = () => {
         title="Report Explanation Results | NIT Care"
         description="Review your educational medical report explanation and Natural Immunotherapy aligned wellness recommendations."
         canonical="/report-result"
+        noIndex
       />
       <div className="mx-auto max-w-6xl px-4 pb-16 pt-10">
         <div className="mb-8 flex flex-col gap-3">

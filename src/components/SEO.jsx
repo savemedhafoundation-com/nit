@@ -1,11 +1,18 @@
-import { Helmet } from 'react-helmet-async';
+import { useEffect } from 'react';
 import logoUrl from '../assets/photo/nit.svg';
-import { SITE_URL, MEDICAL_ORGANIZATION_ID, normalizeUrl } from '../utils/seo';
+import { SITE_URL, MEDICAL_ORGANIZATION_ID, normalizeUrl, DEFAULT_DESCRIPTION, DEFAULT_ROBOTS, truncateDescription } from '../utils/seo';
 
 const DEFAULT_TITLE = 'Natural Immunotherapy';
-const DEFAULT_DESCRIPTION =
-  'Natural Immunotherapy success stories, detox journeys, and holistic recovery programs from nit.care.';
 const DEFAULT_IMAGE = `${SITE_URL}/Group-9479.webp`;
+
+const setHeadElement = (tagName, selector, attributes, text) => {
+  const [existing, ...duplicates] = document.head.querySelectorAll(selector);
+  duplicates.forEach(element => element.remove());
+  const element = existing || document.createElement(tagName);
+  Object.entries(attributes).forEach(([name, value]) => element.setAttribute(name, value));
+  if (text !== undefined) element.textContent = text;
+  if (!existing) document.head.appendChild(element);
+};
 
 const segmentLabels = {
   about: 'About',
@@ -139,13 +146,15 @@ const SEO = ({
   description = '',
   canonical = '',
   image = '',
+  imageAlt = '',
   type = 'website',
   schema = [],
   breadcrumbs,
+  robots = DEFAULT_ROBOTS,
   noIndex = false,
 }) => {
   const pageTitle = title || DEFAULT_TITLE;
-  const pageDescription = description || DEFAULT_DESCRIPTION;
+  const pageDescription = truncateDescription(description || DEFAULT_DESCRIPTION);
   const canonicalUrl = normalizeUrl(canonical);
   const imageUrl = normalizeUrl(image || DEFAULT_IMAGE);
   const schemaItems = [
@@ -161,31 +170,47 @@ const SEO = ({
         '@graph': schemaItems,
       }
     : null;
+  const serializedSchema = structuredData
+    ? JSON.stringify(structuredData).replace(/</g, '\\u003c').replace(/>/g, '\\u003e')
+    : '';
 
-  return (
-    <Helmet>
-      <title>{pageTitle}</title>
-      {noIndex && <meta name="robots" content="noindex, nofollow" />}
-      <meta name="description" content={pageDescription} />
-      <link rel="canonical" href={canonicalUrl} />
+  useEffect(() => {
+    document.title = pageTitle;
+    document.documentElement.lang = 'en';
+    const metaTags = [
+      ['name', 'robots', noIndex ? 'noindex, nofollow' : robots],
+      ['name', 'description', pageDescription],
+      ['name', 'author', 'Natural Immunotherapy'],
+      ['name', 'theme-color', '#0f7a24'],
+      ['property', 'og:type', type],
+      ['property', 'og:site_name', 'Natural Immunotherapy'],
+      ['property', 'og:locale', 'en_US'],
+      ['property', 'og:title', pageTitle],
+      ['property', 'og:description', pageDescription],
+      ['property', 'og:url', canonicalUrl],
+      ['property', 'og:image', imageUrl],
+      ['property', 'og:image:alt', imageAlt || pageTitle],
+      ['name', 'twitter:card', 'summary_large_image'],
+      ['name', 'twitter:title', pageTitle],
+      ['name', 'twitter:description', pageDescription],
+      ['name', 'twitter:image', imageUrl],
+      ['name', 'twitter:image:alt', imageAlt || pageTitle],
+    ];
+    metaTags.forEach(([attribute, name, content]) => {
+      setHeadElement('meta', `meta[${attribute}="${name}"]`, { [attribute]: name, content });
+    });
+    setHeadElement('link', 'link[rel="canonical"]', { rel: 'canonical', href: canonicalUrl });
+    if (serializedSchema) {
+      setHeadElement('script', 'script[data-seo-schema="primary"]', {
+        type: 'application/ld+json',
+        'data-seo-schema': 'primary',
+      }, serializedSchema);
+    } else {
+      document.head.querySelector('script[data-seo-schema="primary"]')?.remove();
+    }
+  }, [pageTitle, pageDescription, canonicalUrl, imageUrl, imageAlt, type, robots, noIndex, serializedSchema]);
 
-      <meta property="og:type" content={type} />
-      <meta property="og:title" content={pageTitle} />
-      <meta property="og:description" content={pageDescription} />
-      <meta property="og:url" content={canonicalUrl} />
-      <meta property="og:image" content={imageUrl} />
-
-      <meta name="twitter:card" content="summary_large_image" />
-      <meta name="twitter:title" content={pageTitle} />
-      <meta name="twitter:description" content={pageDescription} />
-      <meta name="twitter:image" content={imageUrl} />
-      {structuredData && (
-        <script type="application/ld+json">
-          {JSON.stringify(structuredData)}
-        </script>
-      )}
-    </Helmet>
-  );
+  return null;
 };
 
 export default SEO;
